@@ -22,3 +22,8 @@ bin/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Left behind by PustakamRestore / PustakamFullBackup
+*.existing
+*.existing-*
+*.partial

@@ -9,6 +9,8 @@ Pustakam/
 ├── PustakamCloudSync.py        Two-way sync engine, connection test, auto-sync scheduler
 ├── PustakamLogs.py             Log files in ~/.pustakam/Logs (connection, sync, notes, backup)
 ├── PustakamBackup.py           Rotating .zip backups to a folder (daily timer + 'Back up now')
+├── PustakamFullBackup.py/.sh/.ps1  Full backup: code + notes as <project>-v<version>-<date>.tar.gz
+├── PustakamRestore.py/.sh/.ps1     Restore code and/or notes, then run the installer
 ├── PustakamRequirements.txt    Python packages
 ├── PustakamInstall.sh          Linux installer (apt / dnf / yum / zypper; systemd or cron)
 ├── PustakamUninstall.sh        Linux uninstaller

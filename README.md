@@ -26,6 +26,7 @@ decades as plain `.md` files, and kept safe on your own computer, in your OneDri
 * **Math and chemistry.** KaTeX math (`$E=mc^2$`) and chemical formulae (`$\ce{2H2 + O2 -> 2H2O}$`).
 * **Two-way OneDrive sync.** Sign in with your outlook.com / hotmail.com / msn.com account. Each notebook becomes a folder and each note a `.md` file.
 * **Local backups.** Daily `.zip` backups to any folder (second disk, USB, NAS), plus **Back up now**.
+* **Full backup and restore.** One command backs up the code and your notes. Another restores them on any machine and reinstalls ([details](#-full-backup-and-restore)).
 * **Logs.** Sign-ins, syncs and every note change are written to plain-text logs.
 * **Use it anywhere at home.** Open it from phones, tablets and other computers on your LAN, with a mobile-friendly layout.
 * **Cross-platform installers.** Debian/Ubuntu/MX, Fedora/RHEL/Rocky/Alma, openSUSE and Windows 10/11.
@@ -91,6 +92,7 @@ Press **Ctrl+F** (find) or **Ctrl+H** (replace) while editing. Every match is hi
 | 🔐 **OS sign-in** | Linux: PAM (your Linux password). Windows: your Windows password. Logs you out after inactivity. **Logout** is in the account menu. |
 | 🔎 **Search & tags** | Full-text search (SQLite FTS5) and tag filtering. |
 | 💾 **Local backup** | Daily at 21:00 to any folder you choose (second disk, USB drive, NAS), plus **Back up now** in Settings. The last 5 (configurable) are kept as `.zip` files holding the database and a Markdown copy of every note. |
+| 🗄️ **Full backup & restore** | `PustakamFullBackup` (Linux `.sh` / Windows `.ps1`) saves the code and your notes as versioned `.tar.gz` files. `PustakamRestore` puts them back without overwriting anything (clashing items are renamed to `.existing`), then runs the installer. |
 
 Keyboard: `Alt+N` new note · `E` edit · `Ctrl+S` save · `Ctrl+Enter` save and read · `Esc` back to reading.
 
@@ -326,8 +328,55 @@ so reinstalling or upgrading never touches your notes.
 * **Logs:** `connection.log` records sign-ins and OneDrive connect/tests. `sync.log` records every sync action. `notes.log`
   records every note or notebook created, edited, moved or deleted (titles only, never note text). `backup.log` records backups.
   Each is capped at 2 MB with 5 rotations, and you can read them in **Settings → 📜 Logs**.
-* **Restore a backup:** stop Pustakam (`systemctl --user stop pustakam`, or `Stop-ScheduledTask Pustakam` on Windows),
-  unzip `pustakam.db` from the backup into the `.pustakam` folder, then start it again.
+* **Daily backups:** `PustakamBackup.py` keeps the last 5 zips of your notes in `~/.pustakam/backups`. It runs at
+  21:00 every day, or when you click **Back up now**. To restore one by hand: stop Pustakam (`systemctl --user stop pustakam`,
+  or `Stop-ScheduledTask Pustakam` on Windows), unzip `pustakam.db` from the backup into the `.pustakam` folder, then
+  start it again.
+
+### 💾 Full backup and restore
+
+For a copy you can restore anywhere, even on a new machine, there are two more scripts. Each has a `.sh` launcher
+for Linux and a `.ps1` one for Windows. The installers don't run them.
+
+**Full backup** (safe while Pustakam is running):
+
+```bash
+./PustakamFullBackup.sh --note "what changed"
+```
+
+On Windows: `powershell -ExecutionPolicy Bypass -File .\PustakamFullBackup.ps1`. The backup folder is kept in
+`~/.pustakam/config.json` as `"release_backup": {"dir": "..."}`. The first run asks for it and saves it, and
+`--backup-dir` or `PUSTAKAM_RELEASE_BACKUP_DIR` override it for one run. Each run writes these files, named
+`<project>-v<version>-<ISO date>`, with relative paths inside:
+
+| File | What |
+|---|---|
+| `Pustakam-v<version>-<date>.tar.gz` | The code, text files only. Once per version: if that version is already backed up, it's skipped. |
+| `PustakamDB-v<version>-<date>.tar.gz` | Your notes: `pustakam.db`, the `notes/` Markdown mirror and `config.json`. One per day, replaced only if something changed. |
+| `about-this-backup-Pustakam.txt` | Log of every backup, newest first. A copy is also inside the code backup. |
+| `PustakamRestore.py` / `.sh` / `.ps1` | The restore script, so a restore can run straight from the backup folder. |
+
+The OneDrive token (`rclone.conf`), sign-in keys and logs are never included.
+
+**Restore**, from the backup folder or the Pustakam folder:
+
+```bash
+./PustakamRestore.sh
+```
+
+On Windows: `powershell -ExecutionPolicy Bypass -File .\PustakamRestore.ps1`. It:
+
+1. Lists the code and data backups and asks which to restore (newest by default; either can be skipped).
+2. Checks whether Pustakam is running. If it is, it asks you to stop it, shows the command, and can stop it for you.
+3. Asks which folder to restore the code into (your Pustakam source folder) and the data into (`~/.pustakam`).
+   It says whether each folder is empty, and whether the database there is in sync with the backup.
+4. Lists everything that has the same name as something in the backup. Those items are renamed, not overwritten:
+   `notes/` becomes `notes.existing/` and `pustakam.db` becomes `pustakam.db.existing` (`-2`, `-3` … if that name
+   is taken). Everything else, such as `rclone.conf` and `Logs/`, is left alone.
+5. Restores the backups, then runs `PustakamInstall.sh` / `.ps1` from the code folder.
+
+Options: `--list`, `--backup-dir`, `--target`, `--data-dir`, `--code FILE|none`, `--data FILE|none`, `--no-install`,
+and `--yes` (no questions). With `--yes` it refuses to run while Pustakam is running.
 
 See [`PustakamFileStructure.txt`](PustakamFileStructure.txt) for the source layout.
 

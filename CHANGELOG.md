@@ -5,7 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- **Full backup and restore scripts** for Linux and Windows. `PustakamFullBackup` backs up the code and your notes
+  (`pustakam.db`, `notes/`, `config.json`) as two separate `<project>-v<version>-<date>.tar.gz` files. They go to the
+  folder set in `config.json` (`"release_backup": {"dir": ...}`), which the first run asks for. Each run is logged, and
+  the restore script is copied next to the backups.
+- `PustakamRestore` restores the code and/or the notes. First it asks you to stop a running Pustakam. It asks for the
+  folders and warns when they aren't empty. Items it would overwrite are renamed to `<name>.existing`. Then it runs
+  the installer.
 
 ## [1.1] - 2026-11-25
 
