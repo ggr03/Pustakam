@@ -5,7 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2] - 2026-12-22
+
 ### Added
+- **HTTPS** on port 5151, with a private certificate authority for this computer. Each device installs its certificate once
+  (`http://<computer>:5150/setup`); the server certificate renews itself every 60 days, without a restart.
+  `PustakamCerts.py status | check | renew` does the same from a script.
+- **Offline notes on trusted devices** (phone, tablet, laptop, computer): read, search, write and edit without a connection.
+  Notes are encrypted with AES-256-GCM and unlocked by fingerprint, face or device PIN (passkey), or by a passphrase.
+  You choose which notebooks, and whether they are kept in the browser's storage or in a folder.
+- **Two-way sync** between devices and the server. If a note changed in both places, both texts are kept.
+- **Trusted devices** in Settings: approve with a 6-digit code, see what is connected, limit notebooks, revoke.
+- **HTTPS certificate** in Settings: status, expiry, next renewal, and *Renew now*.
+- **Versions:** the last 5 versions of every note, with the differences and *Restore* (🕘). Also as files in `~/.pustakam/versions`.
+- Every note update has a unique revision made of its date and time.
 - **Full backup and restore scripts** for Linux and Windows. `PustakamFullBackup` backs up the code and your notes
   (`pustakam.db`, `notes/`, `config.json`) as two separate `<project>-v<version>-<date>.tar.gz` files. They go to the
   folder set in `config.json` (`"release_backup": {"dir": ...}`), which the first run asks for. Each run is logged, and
@@ -13,6 +26,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `PustakamRestore` restores the code and/or the notes. First it asks you to stop a running Pustakam. It asks for the
   folders and warns when they aren't empty. Items it would overwrite are renamed to `<name>.existing`. Then it runs
   the installer.
+
+### Changed
+- Other devices can no longer use Pustakam over plain http; port 5150 shows them the setup page. `http://localhost:5150` is unchanged.
+- Saving warns you if the note was changed somewhere else since you opened it.
+- The Markdown, math and highlighting libraries are now part of Pustakam instead of being loaded from a CDN.
+- New Python packages: `cheroot`, `cryptography`, `webauthn`.
+
+### Fixed
+- Pustakam also answers over IPv6 (local network only). Devices that looked up `<computer>.local` could get an IPv6
+  address on which nothing was listening.
+- The setup page tells "certificate missing" from "name not found" and offers the numeric address.
+- *Trust this device* checks first that the certificate is installed, explains what to do when the browser gives no
+  folder, tests that the folder can be written to, and leaves nothing behind if a later step fails.
+- At the numeric address, Settings says where to find the code of a device that is waiting for approval.
+- Long errors in the activity log no longer make Settings wider than a phone's screen.
+- `connection.log` notes the first contact of each device.
+
+### Security
+- Updated DOMPurify (3.1.6 to 3.5.2) and KaTeX (0.16.11 to 0.16.47), which had published vulnerabilities.
+
+### Not tested yet
+- The Windows installer with these changes, and iPhone/iPad. Offline notes were tried on a real Android phone (Samsung Internet).
 
 ## [1.1] - 2026-11-25
 
@@ -103,6 +138,7 @@ First public release. Pustakam is the successor of *NoteVault*: renamed, rebuilt
 - The sign-in page no longer shows the OS username to other devices on the network.
 - Tokens, config, sessions and secret key are stored with `chmod 600` on Linux.
 
-[Unreleased]: https://github.com/ggr03/Pustakam/compare/v-1.1...main
+[Unreleased]: https://github.com/ggr03/Pustakam/compare/v-1.2...main
+[1.2]: https://github.com/ggr03/Pustakam/compare/v-1.1...v-1.2
 [1.1]: https://github.com/ggr03/Pustakam/compare/v-1.0...v-1.1
 [1.0]: https://github.com/ggr03/Pustakam/releases/tag/v-1.0

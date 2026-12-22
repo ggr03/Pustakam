@@ -114,6 +114,34 @@
         </section>
     </div>
 
+    <h2 class="settings-section-title">🔐 Devices &amp; certificate</h2>
+    <div class="settings-grid">
+        <section class="settings-card" id="card-trust">
+            <h2>📱 Offline notes on this device</h2>
+            <div id="trust-body"><span class="muted small">Checking this browser…</span></div>
+            <div class="status-msg" id="trust-status" role="status"></div>
+        </section>
+
+        <section class="settings-card">
+            <h2>✅ Trusted devices</h2>
+            <p class="settings-desc">These devices keep an encrypted copy of your notes and sync both ways. <b>Revoke</b> stops a device at once and erases its copy the next time it connects.</p>
+            <div id="device-list" class="device-list"><span class="muted small">Loading…</span></div>
+            <div class="form-group">
+                <label for="offline-days">Lock offline notes after</label>
+                <div class="inline-input"><input type="number" id="offline-days" min="1" max="365"> days without a sync
+                    <button class="btn btn-sm" id="save-offline-days">Save</button></div>
+            </div>
+            <div class="status-msg" id="device-status" role="status"></div>
+        </section>
+
+        <section class="settings-card">
+            <h2>📜 HTTPS certificate</h2>
+            <div id="cert-body"><span class="muted small">Loading…</span></div>
+            <button class="btn btn-sm btn-primary" id="cert-renew">Renew now</button>
+            <div class="status-msg" id="cert-status" role="status"></div>
+        </section>
+    </div>
+
     <h2 class="settings-section-title">🔧 Application</h2>
     <div class="settings-grid">
         <section class="settings-card">
@@ -150,7 +178,7 @@
             <div class="lan-box">
                 <div class="lan-title">🌐 Open Pustakam from other devices on your network</div>
                 {% for u in lan_urls %}<a href="{{ u }}" class="lan-url">{{ u }}</a>{% endfor %}
-                <small class="muted">Sign in there with the same {{ platform }} account.</small>
+                <small class="muted">The first time, open <b>http://{{ setup_ip ~ ":" ~ cfg.get("port", 5150) if setup_ip else setup_host }}/setup</b> on the device (type it in full, with http://) to install the certificate. Then sign in with the same {{ platform }} account.</small>
             </div>
             {% else %}
             <p class="settings-note">Only this computer can reach Pustakam (listen address {{ cfg.host }}). Set the listen address to <code>0.0.0.0</code> for LAN access.</p>
@@ -180,5 +208,7 @@
 {% endblock %}
 {% block scripts %}
 <script defer src="{{ url_for('static', filename='js/PustakamCommon.js') }}?v={{ asset_v }}"></script>
+<script defer src="{{ url_for('static', filename='js/PustakamVault.js') }}?v={{ asset_v }}"></script>
 <script defer src="{{ url_for('static', filename='js/PustakamSettings.js') }}?v={{ asset_v }}"></script>
+<script defer src="{{ url_for('static', filename='js/PustakamTrust.js') }}?v={{ asset_v }}"></script>
 {% endblock %}

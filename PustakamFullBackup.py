@@ -70,7 +70,7 @@ VERSION_FILE = "PustakamConfig.py"
 TEXT_ONLY = True        # code backups hold text files only (README screenshots are on GitHub)
 CODE_EXCLUDE = (
     ".git", "venv", ".venv", "__pycache__", "*.pyc", "*.pyo", "node_modules",
-    "*.db", "*.db-wal", "*.db-shm", "config.json", "rclone.conf", ".sessions.json", ".secret_key",
+    "*.db", "*.db-wal", "*.db-shm", "config.json", "rclone.conf", ".sessions.json", ".secret_key", "*.pem", "*.key", "certs/*",
     "*.log", "Logs", "backups", "bin",
     "*.existing", "*.existing-*", "*.partial", ".DS_Store", "Thumbs.db",
 )

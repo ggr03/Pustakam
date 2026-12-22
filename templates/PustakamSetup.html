@@ -1,0 +1,36 @@
+{% extends "PustakamBase.html" %}
+{% block title %}{{ app_name }} — Set up this device{% endblock %}
+{% block body_class %}page-login page-setup{% endblock %}
+{% block body %}
+<div class="login-container">
+    <div class="login-box setup-box">
+        <img class="login-logo" src="{{ url_for('static', filename='img/PustakamLogo.svg') }}" alt="">
+        <h1>Set up this device</h1>
+        <p class="login-subtitle">Do this once per device. Afterwards the connection to {{ app_name }} is private.</p>
+
+        <div class="alert" id="setup-state" role="status" data-https="{{ https_url }}" data-https-ip="{{ https_ip_url }}">Checking this device…</div>
+
+        <ol class="setup-steps">
+            <li><b>Download the certificate.</b>
+                <a class="btn btn-primary btn-block" href="/setup/PustakamCA.crt">Download certificate</a></li>
+            <li><b>Check it is genuine.</b> Compare its SHA-256 fingerprint with the one in Settings on the computer that runs {{ app_name }}:
+                <code class="setup-print">{{ fingerprint }}</code></li>
+            <li><b>Install it.</b>
+                <details><summary>Android</summary>Open Settings and search for “CA certificate”. Choose <i>Install a certificate → CA certificate → Install anyway</i>, then pick <i>PustakamCA.crt</i> from Downloads. Close the browser completely and open it again. Use Chrome, Edge or Samsung Internet; Firefox for Android ignores installed certificates.</details>
+                <details><summary>iPhone or iPad</summary>Use Safari for the download and tap <i>Allow</i>. In Settings, open <i>Profile Downloaded</i> and tap <i>Install</i>. Then go to <i>General → About → Certificate Trust Settings</i> and switch on <i>Pustakam CA</i>.</details>
+                <details><summary>Windows</summary>Open the file and choose <i>Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities</i>.</details>
+                <details><summary>Mac</summary>Open the file to add it to Keychain Access, open <i>Pustakam CA</i> there, and set <i>Trust</i> to <i>Always Trust</i>.</details>
+                <details><summary>Linux: Chrome, Edge, Vivaldi or Brave</summary>Open <code>chrome://certificate-manager</code>. Choose <i>Local certificates → Installed by you</i>, then <i>Import</i> next to <i>Trusted Certificates</i>, and pick <i>PustakamCA.crt</i>. Do not use <i>Your certificates</i>: that is for personal certificates and asks for a password, which this file does not have.</details>
+                <details><summary>Firefox on a computer</summary>Open Settings, search for “certificates”, choose <i>View Certificates → Authorities → Import</i>, and tick <i>Trust this CA to identify websites</i>.</details></li>
+            <li><b>Continue.</b>
+                <a class="btn btn-block" id="setup-go" href="{{ https_url }}/">Open {{ https_url }}</a>
+                {% if https_ip_url %}<small class="muted">If this device cannot find that name, use <a href="{{ https_ip_url }}/">{{ https_ip_url }}</a>. Everything works there except fingerprint and face unlock; offline notes then need a passphrase.</small>{% endif %}</li>
+        </ol>
+        <p class="login-hint">This certificate can only vouch for this computer and private network addresses, not for public websites.</p>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/PustakamCommon.js') }}?v={{ asset_v }}"></script>
+<script defer src="{{ url_for('static', filename='js/PustakamSetup.js') }}?v={{ asset_v }}"></script>
+{% endblock %}

@@ -28,10 +28,12 @@ decades as plain `.md` files, and kept safe on your own computer, in your OneDri
 * **Local backups.** Daily `.zip` backups to any folder (second disk, USB, NAS), plus **Back up now**.
 * **Full backup and restore.** One command backs up the code and your notes. Another restores them on any machine and reinstalls ([details](#-full-backup-and-restore)).
 * **Logs.** Sign-ins, syncs and every note change are written to plain-text logs.
-* **Use it anywhere at home.** Open it from phones, tablets and other computers on your LAN, with a mobile-friendly layout.
+* **Use it anywhere at home.** Open it over HTTPS from phones, tablets and other computers on your network, with a mobile-friendly layout.
+* **Offline on trusted devices.** An encrypted copy of your notes that you can read and edit without a connection. It syncs both ways.
+* **Versions.** The last 5 versions of every note, with what changed.
 * **Cross-platform installers.** Debian/Ubuntu/MX, Fedora/RHEL/Rocky/Alma, openSUSE and Windows 10/11.
 
-**Version:** `1.1` (successor of NoteVault; see [CHANGELOG](CHANGELOG.md)) · **Requires:** Python 3.11+ · **Security:** see [SECURITY](SECURITY.md)
+**Version:** `1.2` (successor of NoteVault; see [CHANGELOG](CHANGELOG.md)) · **Requires:** Python 3.11+ · **Security:** see [SECURITY](SECURITY.md)
 
 ---
 
@@ -196,7 +198,7 @@ The installer:
 * offers to **copy your NoteVault notes** and to stop the old NoteVault service (same port 5150),
 * creates a **systemd user service** `pustakam` plus a daily backup timer, and enables lingering so it runs at boot.
   On systems without systemd user services it uses cron `@reboot` instead,
-* optionally opens port 5150 in **firewalld** (Fedora/RHEL) or **ufw** (Ubuntu) for LAN access,
+* optionally opens ports 5150 and 5151 in **firewalld** (Fedora/RHEL) or **ufw** (Ubuntu) for other devices on your network,
 * adds a "Pustakam" launcher to your applications menu.
 
 ```bash
@@ -247,13 +249,6 @@ The OneDrive token is stored in `~/.pustakam/rclone.conf` (chmod 600), separate 
 After you approve access, Pustakam **tests the connection automatically**: it checks your account,
 creates or opens the folder, and writes, reads and deletes a test file. Use **🧪 Test** at any time.
 
-### 🌐 Using Pustakam from other devices on your LAN
-
-Pustakam listens on all network interfaces (`0.0.0.0:5150`). From any device on your network, open
-`http://<this computer's IP>:5150` (Settings → Server shows the exact address, e.g. `http://192.168.1.50:5150`)
-and sign in with the same Linux/Windows account. If a firewall is on, the installer offers to open port 5150
-(firewalld, ufw, or Windows Firewall with `-OpenFirewall`).
-
 > **OneDrive sign-in from another device:** Microsoft sends you back to a `localhost` address, which on that
 > device shows "can't be reached". Copy that page's full address and paste it into the box that appears under the
 > provider in Settings; Pustakam finishes the sign-in on the server.
@@ -281,6 +276,53 @@ and sign in with the same Linux/Windows account. If a firewall is on, the instal
 
 ---
 
+## 📱 Other devices, HTTPS and offline notes
+
+### Connect a device (once per device)
+1. On the device, open **`http://<computer>:5150/setup`**. Settings → *Server & LAN access* shows the exact address.
+2. Download the certificate, compare its fingerprint with the one in Settings, and install it. The page explains how for
+   Android, iPhone/iPad, Windows, Mac, Linux and Firefox. If the device cannot open port 5150, open
+   `https://<IP address>:5151/setup` instead, continue past the browser's warning, and compare the fingerprint with extra care.
+3. Open **`https://<computer>.local:5151`** and sign in with the operating-system account that runs Pustakam.
+
+Use the `.local` name rather than the IP address: passkeys only work with a name, and the browser keeps the offline notes (and the
+6-digit code) separately for each address. On the computer itself,
+`http://localhost:5150` works as before.
+
+### Trust a device for offline notes
+1. On the device: **Settings → Offline notes on this device**. Choose which notebooks, where to store them, and how to unlock
+   them: fingerprint, face or device PIN, or a passphrase.
+2. The device shows a **6-digit code**. Enter it under **Settings → Trusted devices** on the computer that runs Pustakam, or on a
+   device that is already trusted.
+3. Open the offline app (`/offline`) and add it to the home screen.
+
+You can read, search, write, edit and delete notes without a connection. Changes sync when Pustakam can be reached. If a note was
+changed in both places, the server's text stays and yours is added as *"… (conflict <device> <date>)"*. Importing files, weather,
+OneDrive and earlier versions need the online version.
+
+* **Storage:** the browser's private storage, or a folder you pick. Safari and Firefox do not offer the folder. The files in it are encrypted.
+* **Several browsers on one device:** choose *This device is already trusted in another browser*. The passkey belongs to the device,
+  so it appears as one device. If your passkeys are synced by Google, Apple or Microsoft, the new browser needs approval too.
+* **Lost device:** *Revoke* it. It can no longer sync, and its notes are erased the next time it connects. Until then they stay on it, encrypted.
+* **Time limit:** offline notes lock when a device has not synced for 14 days (adjustable).
+* **Without a screen on the server:** `PustakamDevices.py list`, `approve <code>`, `revoke <id>`.
+
+### The certificate
+Pustakam creates a private certificate authority that can only vouch for this computer. The server certificate is valid for 90 days
+and is renewed in the background 30 days before it expires, or when the computer's address changes; devices notice nothing.
+**Settings → HTTPS certificate** shows its status and has *Renew now*. As a script, with Pustakam's Python:
+
+```bash
+~/.local/share/pustakam/venv/bin/python ~/.local/share/pustakam/app/PustakamCerts.py status   # or: check, renew
+```
+
+Keep `~/.pustakam/certs` private. Backups leave it out: after moving to a new computer, every device installs the new certificate once.
+
+## 🕘 Versions
+Each save that changes a note's title, text or tags keeps the previous state, up to **5 versions**. Click **🕘** on a note to see who
+changed it and when, what was added and removed, and to **restore** a version. The same versions are files in
+`~/.pustakam/versions/<notebook>/<note>/<date>_<time>_….md`.
+
 ## 📁 Where things are stored
 
 Your **notes and settings** live in a `.pustakam` folder in your home folder; the **program** is installed separately,
@@ -293,6 +335,8 @@ so reinstalling or upgrading never touches your notes.
 | Notes database (notes, notebooks, tags, sync state) | `~/.pustakam/pustakam.db` |
 | Markdown copy of every note | `~/.pustakam/notes/` |
 | Settings | `~/.pustakam/config.json` (chmod 600) |
+| Earlier versions of notes | `~/.pustakam/versions/<notebook>/<note>/` |
+| Certificates and their private keys | `~/.pustakam/certs/` (chmod 700) |
 | OneDrive sign-in (rclone) | `~/.pustakam/rclone.conf` (chmod 600) |
 | Local backups (default; change in Settings) | `~/.pustakam/backups/pustakam-backup-1.zip` (newest) … `-5.zip` |
 | Logs | `~/.pustakam/Logs/` with `connection.log`, `sync.log`, `notes.log`, `backup.log` |
@@ -311,6 +355,8 @@ so reinstalling or upgrading never touches your notes.
 | Notes database (notes, notebooks, tags, sync state) | `%USERPROFILE%\.pustakam\pustakam.db` (e.g. `C:\Users\you\.pustakam\…`) |
 | Markdown copy of every note | `%USERPROFILE%\.pustakam\notes\` |
 | Settings | `%USERPROFILE%\.pustakam\config.json` |
+| Earlier versions of notes | `%USERPROFILE%\.pustakam\versions\` |
+| Certificates and their private keys | `%USERPROFILE%\.pustakam\certs\` |
 | OneDrive sign-in (rclone) | `%USERPROFILE%\.pustakam\rclone.conf` |
 | Local backups (default; change in Settings) | `%USERPROFILE%\.pustakam\backups\pustakam-backup-1.zip` (newest) … `-5.zip` |
 | Logs | `%USERPROFILE%\.pustakam\Logs\` with `connection.log`, `sync.log`, `notes.log`, `backup.log`, `server.log` |
@@ -320,7 +366,7 @@ so reinstalling or upgrading never touches your notes.
 | Background service | Task Scheduler task **`Pustakam`** (runs `pythonw.exe PustakamApp.py` at log-on, or at start-up with `-RunAtStartup`) |
 | Daily backup (21:00) | Task Scheduler task **`Pustakam Backup`** |
 | Start-menu shortcut | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Pustakam.url` |
-| Firewall rule (optional) | Windows Defender Firewall rule **`Pustakam`** (TCP 5150, private networks) |
+| Firewall rule (optional) | Windows Defender Firewall rule **`Pustakam`** (TCP 5150 and 5151, private networks) |
 | Uninstaller | `%LOCALAPPDATA%\Pustakam\PustakamUninstall.ps1` |
 
 ### Logs and backups
@@ -382,9 +428,9 @@ See [`PustakamFileStructure.txt`](PustakamFileStructure.txt) for the source layo
 
 ## 🧰 Requirements
 
-**Python 3.11 or newer**, `flask`, `requests`, `waitress`, and `python-pam` (Linux only); see `PustakamRequirements.txt`. rclone 1.58+ for OneDrive (installed by the installers via `PustakamGetRclone.py`).
-The editor loads marked, DOMPurify, KaTeX (+ mhchem) and highlight.js from the jsDelivr CDN, and weather
-comes from [Open-Meteo](https://open-meteo.com) (no API key). Both need internet access. Notes work offline.
+**Python 3.11 or newer**, `flask`, `requests`, `waitress`, `cheroot`, `cryptography`, `webauthn`, and `python-pam` (Linux only); see `PustakamRequirements.txt`. rclone 1.58+ for OneDrive (installed by the installers via `PustakamGetRclone.py`).
+marked, DOMPurify, KaTeX (+ mhchem) and highlight.js are included in `static/vendor`, so notes display fully without the internet.
+Only the weather needs a connection; it comes from [Open-Meteo](https://open-meteo.com) (no API key).
 
 ## 📄 License
 

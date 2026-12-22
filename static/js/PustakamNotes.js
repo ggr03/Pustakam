@@ -245,15 +245,22 @@
         const tags = $('note-tags-input').value.split(',').map(t => t.trim()).filter(Boolean);
         const folderVal = $('note-folder').value;
         const folder_id = folderVal ? +folderVal : null;
+        const url = `/api/notes/${S.note.id}`, json = { title, content, tags, folder_id };
+        let saved;
         try {
-            await P.api(`/api/notes/${S.note.id}`, { method: 'PUT', json: { title, content, tags, folder_id } });
+            try { saved = await P.api(url, { method: 'PUT', json: { ...json, base_rev: S.note.rev } }); }
+            catch (e) {
+                if (!e.data?.conflict) throw e;
+                if (!confirm('This note was changed somewhere else since you opened it.\n\nSave your text anyway? The other text stays available under Versions.')) return;
+                saved = await P.api(url, { method: 'PUT', json });
+            }
         } catch (e) { P.toast(`Save failed: ${e.message}`, 'error'); return; }
-        S.note = Object.assign(S.note, { title, content, folder_id, tags: tags.map(name => ({ name })) });
+        S.note = Object.assign(S.note, { rev: saved.rev, title, content, folder_id, tags: tags.map(name => ({ name })) });
         S.dirty = false;
         $('note-title').value = title;
         setSaveState(`Saved ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`);
         renderTagChips();
-        setStatus('💾 Saved', 'ok');
+        if (!P.offline()) setStatus('💾 Saved', 'ok');      // offline, the number of waiting changes stays visible
         await refreshSidebar();
         loadNotes();
         if (thenView) setMode('view', true);
@@ -304,11 +311,22 @@
         $('acct-btn').title = `${msg} (click for sync, settings and logout)`;
     }
 
+    /** After a sync: show new data, but never replace text that is being edited. */
+    async function refreshAll() {
+        await refreshSidebar(); await loadNotes();
+        if (S.note && !S.dirty) {
+            try {
+                const n = await P.api(`/api/notes/${S.note.id}`);
+                if (n.rev !== S.note.rev || n.content !== S.note.content) { S.note = null; await openNote(n.id, S.mode); }
+            } catch (e) { closeNote(); }
+        }
+    }
+
     async function syncNow() {
         const btn = $('sync-btn');
         if (btn.classList.contains('spinning')) return;
         btn.classList.add('spinning');
-        setStatus('Syncing with cloud…', 'busy');
+        setStatus(P.offline() ? 'Syncing…' : 'Syncing with cloud…', 'busy');
         try {
             const r = await P.api('/api/sync/all', { method: 'POST' });
             if (!r.results || !Object.keys(r.results).length) {
@@ -319,7 +337,7 @@
             const parts = [];
             let changed = false, failed = [];
             for (const [k, res] of Object.entries(r.results)) {
-                const name = 'OneDrive';
+                const name = k === 'device' ? 'Server' : 'OneDrive';
                 if (res.error) { failed.push(`${name}: ${res.error}`); continue; }
                 const st = res.stats;
                 parts.push(`${name} ↑${st.uploaded} ↓${st.downloaded}${st.conflicts ? ` ⚠${st.conflicts}` : ''}${st.errors ? ` ✕${st.errors}` : ''}`);
@@ -330,13 +348,7 @@
                 setStatus(`Synced ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} — ${parts.join(' · ')}`, 'ok');
                 P.toast(`⟳ ${parts.join(' · ')}`, 'ok');
             }
-            if (changed) {
-                await refreshSidebar(); await loadNotes();
-                if (S.note && !S.dirty) {
-                    try { const n = await P.api(`/api/notes/${S.note.id}`); S.note = null; await openNote(n.id, S.mode); }
-                    catch (e) { closeNote(); }
-                }
-            }
+            if (changed) await refreshAll();
         } catch (e) {
             setStatus(`Sync failed: ${e.message}`, 'error');
         } finally {
@@ -370,7 +382,8 @@
         renderFolders(); renderTags(); loadNotes();
         PustakamWeather.init(PB.weather_cities);
         P.startSessionWatch();
-        setStatus(PB.cloud_active.length ? `Cloud sync: ${'OneDrive'}` : 'Local only — sign in to OneDrive in Settings to sync', PB.cloud_active.length ? 'ok' : 'idle');
+        if (P.offline()) document.addEventListener('pk:data-changed', refreshAll);
+        else setStatus(PB.cloud_active.length ? `Cloud sync: ${'OneDrive'}` : 'Local only — sign in to OneDrive in Settings to sync', PB.cloud_active.length ? 'ok' : 'idle');
 
         $('folder-list').addEventListener('click', e => {
             const more = e.target.closest('[data-more]');
@@ -398,6 +411,10 @@
         $('view-btn').addEventListener('click', () => setMode('view'));
         $('save-btn').addEventListener('click', () => saveNote());
         $('delete-btn').addEventListener('click', deleteNote);
+        $('versions-btn').addEventListener('click', () => {
+            if (S.dirty) { P.toast('Save your changes first, then open the versions', 'warn'); return; }
+            if (S.note) PustakamVersions.open(S.note.id, async () => { const id = S.note.id; S.note = null; await openNote(id, 'view'); await refreshSidebar(); loadNotes(); });
+        });
         $('sync-btn').addEventListener('click', syncNow);
         $('logout-btn').addEventListener('click', e => { if (S.dirty && !confirm('You have unsaved changes. Log out anyway?')) e.preventDefault(); else S.dirty = false; });
 
@@ -427,5 +444,5 @@
         window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
     }
 
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener(P.offline() ? 'pk:unlocked' : 'DOMContentLoaded', init);
 })();

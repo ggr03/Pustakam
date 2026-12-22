@@ -569,7 +569,8 @@ body.page-settings { overflow-y: auto; }
 .last-sync { margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
 .last-sync .bad { color: #ff8a8a; }
 .sync-log { max-height: 280px; overflow-y: auto; font-size: 11.5px; font-family: var(--font-mono); background: var(--bg-primary); border-radius: var(--radius-sm); padding: 8px 10px; }
-.sync-log-entry { padding: 4px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+.settings-card { min-width: 0; }
+.sync-log-entry { overflow-wrap: anywhere; padding: 4px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
 .sync-log-entry.bad { color: #ff9a9a; }
 .sync-log-entry .t { color: var(--text-muted); margin-right: 6px; }
 .sync-log-entry .p { color: var(--accent-hover); margin-right: 6px; }
@@ -697,7 +698,7 @@ body.sidebar-collapsed .folder-item.active { background: transparent; }
     .btn-sync { height: 32px; width: 38px; justify-content: center; }
     .version-badge { font-size: 9px; padding: 2px 6px; }
     .wx-popover { width: min(320px, calc(100vw - 20px)); }
-    .settings-grid { grid-template-columns: 1fr; }
+    .settings-grid { grid-template-columns: minmax(0, 1fr); }
     .context-menu button { padding: 11px 10px; }
 }
 /* very small phones */
@@ -777,4 +778,84 @@ body.sidebar-collapsed .folder-item.active { background: transparent; }
     .acct-name { display: none; }
     .acct-menu { width: min(270px, calc(100vw - 24px)); }
     .acct-item { padding: 12px 10px; font-size: 15px; }
+}
+
+/* ----------------------------------------------------------- setup page for a new device */
+.page-setup .login-container { height: auto; min-height: 100vh; padding: 24px 12px; }
+.setup-box { width: min(560px, 100%); }
+.setup-steps { text-align: left; padding-left: 20px; display: grid; gap: 18px; line-height: 1.5; font-size: 14px; }
+.setup-steps .btn { margin-top: 8px; }
+.setup-steps details { margin-top: 6px; padding: 8px 10px; background: var(--bg-primary); border-radius: var(--radius-sm); }
+.setup-steps summary { cursor: pointer; font-weight: 600; }
+.setup-print { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 12px; word-break: break-all; color: var(--gold); }
+.alert-ok { background: rgba(78, 205, 196, .12); border: 1px solid var(--success); color: var(--success); }
+
+/* ----------------------------------------------------------- lock screen of the offline app */
+.unlock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: var(--bg-primary); }
+.unlock input { width: 100%; height: 44px; margin-bottom: 12px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg-primary); color: var(--text-primary); font-size: 16px; }
+.unlock input:focus { outline: none; border-color: var(--accent); }
+#unlock-state.bad { color: #ff8a8a; }
+.is-offline .sb-weather { visibility: hidden; }
+.is-offline #import-btn { display: none; }
+
+/* ----------------------------------------------------------- settings: devices and certificate */
+.choice { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13.5px; cursor: pointer; }
+.form-group label.choice { display: flex; margin: 0; color: var(--text-primary); }
+.form-group .choice input { width: auto; flex: none; margin: 0; }
+.form-group label.choice[hidden], .choice[hidden] { display: none; }
+@media (max-width: 760px) { #trust-form .form-row { grid-template-columns: 1fr; flex-direction: column; } }
+#trust-form fieldset { border: 0; padding: 0; margin-top: 4px; }
+#trust-form legend { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+#trust-form input[type=password], .dialog-input, .code-input { height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-primary); color: var(--text-primary); font-size: 14px; }
+#t-pass-box { display: grid; gap: 8px; margin-top: 6px; }
+#t-pass-box[hidden], .book-choices[hidden] { display: none; }
+.book-choices, .device-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; padding: 6px 12px; margin-top: 6px; background: var(--bg-primary); border-radius: var(--radius-sm); }
+.trust-code { margin: 14px 0; font: 700 34px var(--font-mono); letter-spacing: 4px; text-align: center; color: var(--gold); }
+.device-list { display: grid; gap: 10px; margin-bottom: 14px; }
+.device { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-primary); display: grid; gap: 8px; }
+.device.is-pending { border-color: var(--gold); }
+.device-head { display: flex; align-items: center; gap: 10px; }
+.device-head > div { flex: 1; min-width: 0; }
+.device-head b, .device-head small { display: block; overflow-wrap: anywhere; }
+.device-head small, .device-facts, .device-browser { font-size: 12px; color: var(--text-secondary); }
+.device-icon { font-size: 22px; }
+.device-state { font-size: 12px; font-weight: 600; color: var(--success); }
+.is-pending .device-state { color: var(--gold); }
+.is-revoked .device-state { color: #ff8a8a; }
+.device-approve { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: var(--text-primary); }
+.code-input { width: 110px; font: 600 16px var(--font-mono); text-align: center; }
+.cert { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 13px; margin-bottom: 12px; }
+.cert dt { color: var(--text-secondary); }
+.cert dd { margin: 0; overflow-wrap: anywhere; }
+dialog.ask { margin: auto; padding: 18px; max-width: 360px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); color: var(--text-primary); }
+.ask form { display: grid; gap: 12px; }
+
+/* ----------------------------------------------------------- versions of a note */
+dialog.versions { margin: auto; width: min(980px, calc(100vw - 24px)); height: min(720px, calc(100dvh - 24px)); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary); color: var(--text-primary); }
+dialog.versions[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(8, 9, 20, .6); }
+.versions header, .versions footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; min-height: 54px; }
+.versions header { border-bottom: 1px solid var(--border); }
+.versions footer { border-top: 1px solid var(--border); }
+.versions h2 { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.versions-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px 1fr; }
+.versions-list { overflow-y: auto; padding: 8px; border-right: 1px solid var(--border); }
+.versions-list button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-primary); text-align: left; cursor: pointer; font: 13px var(--font); }
+.versions-list button:hover { background: var(--bg-hover); }
+.versions-list [aria-selected=true] { background: var(--accent-dim); }
+.versions-list b, .versions-list small { display: block; font-variant-numeric: tabular-nums; }
+.versions-list small { color: var(--text-secondary); }
+.versions-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.versions-info { padding: 10px 16px; font-size: 12.5px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+.versions-diff { flex: 1; overflow: auto; padding: 8px 0; font: 13px/1.6 var(--font-mono); }
+.dl { display: flex; padding: 0 16px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dg { flex: none; width: 28px; text-align: center; color: var(--text-muted); user-select: none; }
+.dl.add { background: rgba(78, 205, 196, .14); }
+.dl.del { background: rgba(224, 85, 85, .16); }
+.fold { display: block; width: 100%; padding: 4px; border: 0; background: var(--bg-primary); color: var(--text-secondary); font: 12px var(--font); cursor: pointer; }
+@media (max-width: 760px) {
+    .versions-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .versions-list { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    .versions-list button { flex: none; width: auto; }
 }

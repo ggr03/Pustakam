@@ -2,9 +2,11 @@
 Pustakam (पुस्तकम्) — "book" in Sanskrit. A local-first Markdown notebook with
 two-way OneDrive sync and local backups. Runs on Linux and Windows.
 
-Start:  python PustakamApp.py      (served by waitress on http://<host>:5150)
+Start:  python PustakamApp.py      (https on port 5151, http on 5150: see PustakamServer.py)
 """
+import json
 import os
+import re
 import sys
 import time
 
@@ -14,15 +16,20 @@ if sys.version_info < (3, 11):
 from functools import wraps
 from urllib.parse import urlparse
 
-from flask import (Flask, abort, jsonify, redirect, render_template, request,
+from flask import (Flask, Response, abort, jsonify, redirect, render_template, request,
                    session, url_for)
+from flask.sessions import SecureCookieSessionInterface
 from werkzeug.utils import secure_filename
 
 import PustakamAuth as auth
+import PustakamCerts as certs
 import PustakamLogs as logs
 import PustakamCloudSync as cloud
 import PustakamDatabase as db
+import PustakamDevices as devices
+import PustakamDeviceSync as device_sync
 import PustakamOneDrive as onedrive
+import PustakamServer as server
 from PustakamCloudBase import CloudError
 from PustakamConfig import (APP_NAME, APP_NAME_DEVANAGARI, AUTOLOCK_MINUTES,
                             IS_WINDOWS, LOG_DIR, PROVIDER_KEYS, VERSION, get_secret_key,
@@ -33,7 +40,18 @@ app.secret_key = get_secret_key()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   MAX_CONTENT_LENGTH=32 * 1024 * 1024)
 
+
+class _SessionInterface(SecureCookieSessionInterface):
+    """Cookies set over https are marked Secure, so they are never sent over http."""
+
+    def get_cookie_secure(self, app):
+        return request.is_secure
+
+
+app.session_interface = _SessionInterface()
+
 db.init_db()
+devices.init()
 
 
 def _asset_fingerprint():
@@ -63,9 +81,9 @@ CSRF_HEADER = "X-Pustakam"
 
 CSP = "; ".join([
     "default-src 'self'",
-    "script-src 'self' https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",   # KaTeX and notebook icons use style attributes
-    "font-src 'self' data: https://cdn.jsdelivr.net",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",                            # KaTeX and notebook icons use style attributes
+    "font-src 'self' data:",
     "img-src 'self' data: https:",                                 # Markdown images from https sites
     "connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com",
     "object-src 'none'",
@@ -77,6 +95,34 @@ CSP = "; ".join([
 
 def _is_local_request():
     return (request.remote_addr or "") in ("127.0.0.1", "::1")
+
+
+# Reachable over plain http from other devices: only what is needed to reach https
+_HTTP_ENDPOINTS = ("setup_page", "setup_certificate", "web_manifest", "static")
+
+
+_contacted = set()
+
+
+@app.before_request
+def _log_first_contact():
+    """One line per device, address type and start of the server: shows whether a
+    device that "cannot reach the site" got through at all."""
+    who = (request.remote_addr or "?", request.scheme)
+    if _is_local_request() or who in _contacted or len(_contacted) > 500:
+        return
+    _contacted.add(who)
+    logs.connection(f"first contact from {who[0]} over {who[1]}")
+
+
+@app.before_request
+def _https_only():
+    """Notes, passwords and sessions never travel over the network unencrypted."""
+    if request.is_secure or _is_local_request() or request.endpoint in _HTTP_ENDPOINTS:
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Use the https address", "https": _https_url()}), 403
+    return redirect(url_for("setup_page"))
 
 
 @app.before_request
@@ -99,7 +145,10 @@ def _csrf_guard():
 @app.after_request
 def _security_headers(resp):
     h = resp.headers
-    h.setdefault("Content-Security-Policy", CSP)
+    csp = CSP
+    if request.endpoint == "setup_page":       # it tests whether the https address is trusted
+        csp = csp.replace("connect-src 'self'", f"connect-src 'self' {_https_url()} {_https_ip_url()}".rstrip())
+    h.setdefault("Content-Security-Policy", csp)
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "same-origin")
@@ -136,6 +185,66 @@ def login_required(f):
             return redirect(url_for("login_page"))
         return f(*args, **kwargs)
     return wrapper
+
+
+# ------------------------------------------------------------------ offline app
+@app.route("/offline")
+def offline_page():
+    """The same screens as the online app, without any data: it is stored on the device,
+    and the notes come from the encrypted store there."""
+    return render_template("PustakamIndex.html", offline=True, boot={}, user="Offline", platform="")
+
+
+@app.route("/sw.js")
+def service_worker():
+    static = lambda f: url_for("static", filename=f)
+    page = offline_page()
+    files = sorted(set(re.findall(r'(?:src|href)="(/static/[^"]+)"', page)))
+    body = render_template("PustakamServiceWorker.js", files=["/offline", static("img/PustakamLogo.svg")] +
+                           [f.replace("&amp;", "&") for f in files if not f.endswith("Logo.svg")])
+    return Response(body, mimetype="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    icon = {"src": url_for("static", filename="img/PustakamLogo.svg"), "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+    return Response(json.dumps({"id": "/offline", "name": f"{APP_NAME} ({APP_NAME_DEVANAGARI})", "short_name": APP_NAME, "start_url": "/offline",
+                                "scope": "/", "display": "standalone", "background_color": "#1a1b2e",
+                                "theme_color": "#1a1b2e", "icons": [icon]}), mimetype="application/manifest+json")
+
+
+# ------------------------------------------------------------------ setup of a new device
+def _https_url():
+    return f"https://{certs.public_name()}:{int(load_config().get('https_port', 5151))}"
+
+
+def _https_ip_url():
+    """The same by IP address, for devices that cannot look up <name>.local."""
+    for a in certs.lan_addresses():
+        if not a.startswith("127."):
+            return f"https://{a}:{int(load_config().get('https_port', 5151))}"
+    return ""
+
+
+@app.route("/setup")
+def setup_page():
+    status = certs.status()
+    if not status["ready"]:
+        return "HTTPS is not available. See Settings on the computer that runs Pustakam.", 503
+    return render_template("PustakamSetup.html", https_url=_https_url(), https_ip_url=_https_ip_url(),
+                           fingerprint=status["ca_fingerprint"])
+
+
+@app.route("/setup/PustakamCA.crt")
+def setup_certificate():
+    """The CA certificate (public part only) for installing on a device."""
+    try:
+        data = certs.ca_der()
+    except OSError:
+        abort(404)
+    logs.connection(f"CA certificate downloaded by {request.remote_addr}")
+    return Response(data, mimetype="application/x-x509-ca-cert",
+                    headers={"Content-Disposition": "attachment; filename=PustakamCA.crt"})
 
 
 # ------------------------------------------------------------------ auth
@@ -236,29 +345,17 @@ def settings_page():
     return render_template("PustakamSettings.html", cfg=cfg, cloud=_public_cloud(cfg),
                            folders=db.get_folders(), user=session.get("user", ""),
                            platform=auth.platform_label(), service_user=auth.service_user(),
-                           is_windows=IS_WINDOWS, lan_urls=_lan_urls(cfg))
+                           is_windows=IS_WINDOWS, lan_urls=_lan_urls(cfg),
+                           setup_ip=next((a for a in certs.lan_addresses() if not a.startswith("127.")), ""),
+                           setup_host=f"{certs.public_name()}:{int(cfg.get('port', 5150))}")
 
 
 def _lan_urls(cfg):
     """Addresses other devices on the network can use to open Pustakam."""
-    import socket
-    port, host = int(cfg.get("port", 5150)), cfg.get("host", "0.0.0.0")
-    if host not in ("0.0.0.0", "::", ""):
-        return [] if host.startswith("127.") or host == "localhost" else [f"http://{host}:{port}"]
-    ips = []
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("192.0.2.1", 9))   # no packet is sent; picks the LAN interface
-        ips.append(s.getsockname()[0])
-        s.close()
-    except OSError:
-        pass
-    urls = [f"http://{ip}:{port}" for ip in ips if not ip.startswith("127.")]
-    try:
-        urls.append(f"http://{socket.gethostname()}:{port}")
-    except OSError:
-        pass
-    return urls
+    host = cfg.get("host", "0.0.0.0")
+    if not server.state["https"] or host.startswith("127.") or host == "localhost":
+        return []
+    return [_https_url()]
 
 
 # ------------------------------------------------------------------ notes
@@ -313,10 +410,38 @@ def api_update_note(nid):
     kwargs = {"title": data.get("title"), "content": data.get("content")}
     if "folder_id" in data:
         kwargs["folder_id"] = data["folder_id"] or None
-    db.update_note(nid, **kwargs)
     if "tags" in data:
-        db.set_note_tags(nid, data["tags"])
-    return jsonify({"ok": True, "updated_at": time.time()})
+        kwargs["tags"] = data["tags"]
+    try:
+        rev = db.update_note(nid, base_rev=data.get("base_rev"), **kwargs)
+    except db.RevisionConflict as e:
+        return jsonify({"error": "This note was changed somewhere else in the meantime.",
+                        "conflict": True, "rev": e.note["rev"]}), 409
+    if rev is None:
+        abort(404)
+    return jsonify({"ok": True, "rev": rev, "updated_at": db.get_note(nid)["updated_at"]})
+
+
+@app.route("/api/notes/<int:nid>/versions")
+@login_required
+def api_note_versions(nid):
+    note = db.get_note(nid)
+    if not note or note["is_deleted"]:
+        abort(404)
+    return jsonify({"current": dict(note, tags=[t["name"] for t in db.get_note_tags(nid)]),
+                    "versions": db.get_versions(nid)})
+
+
+@app.route("/api/notes/<int:nid>/versions/<int:vid>/restore", methods=["POST"])
+@login_required
+def api_restore_version(nid, vid):
+    note = db.get_note(nid)
+    if not note or note["is_deleted"]:
+        abort(404)
+    rev = db.restore_version(nid, vid)
+    if rev is None:
+        abort(404)
+    return jsonify({"ok": True, "rev": rev})
 
 
 @app.route("/api/notes/<int:nid>", methods=["DELETE"])
@@ -369,6 +494,9 @@ def api_set_default_folder():
         return jsonify({"error": "Notebook not found"}), 404
     update_config(lambda c: c.__setitem__("default_folder_id", int(fid) if fid is not None else None))
     return jsonify({"ok": True, "default_folder_id": fid})
+
+
+device_sync.register(app, login_required, _is_local_request)
 
 
 # ------------------------------------------------------------------ search / tags
@@ -600,6 +728,30 @@ def api_backup():
     return jsonify({"folder": backup.backup_dir(), "backups": backup.list_backups()})
 
 
+# ------------------------------------------------------------------ certificate
+def _certificate():
+    return dict(certs.status(), running=server.state["https"], error=server.state["error"], url=_https_url())
+
+
+@app.route("/api/certificate")
+@login_required
+def api_certificate():
+    return jsonify(_certificate())
+
+
+@app.route("/api/certificate/renew", methods=["POST"])
+@login_required
+def api_renew_certificate():
+    try:
+        certs.renew(f"requested by '{session['user']}' in Settings")
+        if server.keeper:
+            server.keeper.reload_if_changed()
+    except Exception as e:  # noqa
+        logs.connection(f"certificate renewal failed: {type(e).__name__}: {e}", "error")
+        return jsonify({"error": "The certificate could not be renewed. See Settings → Logs → connection.log."}), 500
+    return jsonify(_certificate())
+
+
 # ------------------------------------------------------------------ log files
 @app.route("/api/logs")
 @login_required
@@ -632,13 +784,12 @@ def main():
     cfg = load_config()
     host, port = cfg.get("host", "0.0.0.0"), int(cfg.get("port", 5150))
     cloud.start_scheduler()
-    print(f"{APP_NAME} ({APP_NAME_DEVANAGARI}) v{VERSION} listening on http://{host}:{port}", flush=True)
-    logs.connection(f"server started: v{VERSION} on http://{host}:{port} as OS user '{auth.service_user()}'")
-    try:
-        from waitress import serve
-        serve(app, host=host, port=port, threads=8, ident=APP_NAME)
-    except ImportError:
-        app.run(host=host, port=port, debug=False, threaded=True)
+    https_port = int(cfg.get("https_port", 5151))
+    print(f"{APP_NAME} ({APP_NAME_DEVANAGARI}) v{VERSION}: {_https_url()} "
+          f"(this computer: http://localhost:{port})", flush=True)
+    logs.connection(f"server started: v{VERSION} on {host}, https {https_port}, http {port}, "
+                    f"as OS user '{auth.service_user()}'")
+    server.run(app, host, port, https_port)
 
 
 if __name__ == "__main__":

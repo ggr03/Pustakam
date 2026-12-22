@@ -15,8 +15,9 @@
 set -euo pipefail
 
 APP="pustakam"
-PK_VERSION="1.1"
-PORT=5150
+PK_VERSION="1.2"
+PORT=5150          # http: this computer, and the setup page for other devices
+HTTPS_PORT=5151    # https: the full app for every device
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/pustakam"
 APP_DIR="$INSTALL_DIR/app"
@@ -252,12 +253,12 @@ fi
 
 # ------------------------------------------------------------- firewall (LAN access)
 if command -v firewall-cmd >/dev/null 2>&1 && $SUDO firewall-cmd --state >/dev/null 2>&1; then
-    if ask "Open port ${PORT}/tcp in firewalld so other devices on your network can reach Pustakam?" n; then
-        $SUDO firewall-cmd --permanent --add-port=${PORT}/tcp && $SUDO firewall-cmd --reload && c_ok "✔ firewalld: port ${PORT} open"
+    if ask "Open ports ${PORT} and ${HTTPS_PORT}/tcp in firewalld so other devices on your network can reach Pustakam?" n; then
+        $SUDO firewall-cmd --permanent --add-port=${PORT}/tcp --add-port=${HTTPS_PORT}/tcp && $SUDO firewall-cmd --reload && c_ok "✔ firewalld: ports ${PORT} and ${HTTPS_PORT} open"
     fi
 elif command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q "Status: active"; then
-    if ask "Open port ${PORT}/tcp in ufw so other devices on your network can reach Pustakam?" n; then
-        $SUDO ufw allow ${PORT}/tcp comment 'Pustakam' && c_ok "✔ ufw: port ${PORT} open"
+    if ask "Open ports ${PORT} and ${HTTPS_PORT}/tcp in ufw so other devices on your network can reach Pustakam?" n; then
+        $SUDO ufw allow ${PORT}/tcp comment 'Pustakam' && $SUDO ufw allow ${HTTPS_PORT}/tcp comment 'Pustakam' && c_ok "✔ ufw: ports ${PORT} and ${HTTPS_PORT} open"
     fi
 fi
 
@@ -278,11 +279,14 @@ EOF
 
 sleep 2
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+HOST="$(hostname | cut -d. -f1 | tr '[:upper:]' '[:lower:]').local"
 echo ""
 echo "=================================================="
 c_ok   "  ✅ Pustakam v${PK_VERSION} is installed"
 echo "=================================================="
-echo "  🌐 Open:        http://localhost:${PORT}   ${IP:+(LAN: http://${IP}:${PORT})}"
+echo "  🌐 Open here:   http://localhost:${PORT}"
+echo "  📱 New device:  http://${IP:-$HOST}:${PORT}/setup   (once, to install the certificate)"
+echo "  🔒 Afterwards:  https://${HOST}:${HTTPS_PORT}"
 echo "  🔐 Sign in as:  $(id -un)  with your Linux password"
 echo "  📁 Data:        $DATA_DIR"
 echo "  📦 Program:     $INSTALL_DIR"

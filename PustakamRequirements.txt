@@ -3,3 +3,6 @@ flask>=3.0
 requests>=2.31
 waitress>=3.0
 python-pam>=2.0; sys_platform != "win32"
+cheroot>=11.0
+cryptography>=46.0
+webauthn>=3.0

@@ -13,7 +13,7 @@ const P = (() => {
         if (res.status === 401) { window.location.href = '/login'; throw new Error('Signed out'); }
         let data = null;
         try { data = await res.json(); } catch (e) { /* not json */ }
-        if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+        if (!res.ok) throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), { data, status: res.status });
         return data;
     }
 
@@ -54,13 +54,18 @@ const P = (() => {
         toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
     }
 
+    // On the offline page the same requests are answered from the encrypted store
+    const local = () => (typeof PustakamOffline === 'undefined' ? null : PustakamOffline);
+
     function boot() {
+        if (local()) return local().boot();
         const el = document.getElementById('boot-data');
         return el ? JSON.parse(el.textContent) : {};
     }
 
     // Inactivity logout: ping on activity (throttled), poll session.
     function startSessionWatch() {
+        if (local()) return;               // the offline page locks itself
         let last = 0;
         const ping = () => {
             if (Date.now() - last > 60000) { last = Date.now(); fetch('/api/ping', { method: 'POST', headers: { 'X-Pustakam': '1' } }); }
@@ -78,5 +83,19 @@ const P = (() => {
         }, 30000);
     }
 
-    return { api, esc, isoDate, formatTs, relTime, toast, boot, startSessionWatch };
+    /** True if this device trusts the certificate, not merely tapped through the warning:
+        only then does the browser accept a service worker, which offline notes need. */
+    async function certificateInstalled() {
+        if (!navigator.serviceWorker) throw new Error('This browser cannot keep offline notes. Private windows cannot either; use a normal one.');
+        try {
+            const r = await navigator.serviceWorker.register('/static/js/PustakamProbe.js');
+            await r.unregister();
+            return true;
+        } catch (e) {
+            if (e.name === 'SecurityError') return false;
+            throw e;
+        }
+    }
+
+    return { certificateInstalled, api: (...a) => (local() ? local().api(...a) : api(...a)), offline: () => !!local(), esc, isoDate, formatTs, relTime, toast, boot, startSessionWatch };
 })();

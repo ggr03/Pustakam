@@ -23,8 +23,9 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$Version    = '1.1'
-$Port       = 5150
+$Version    = '1.2'
+$Port       = 5150      # http: this computer, and the setup page for other devices
+$HttpsPort  = 5151      # https: the full app for every device
 $TaskName   = 'Pustakam'
 $BackupTask = 'Pustakam Backup'
 $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -154,14 +155,14 @@ Ok 'Pustakam started'
 
 # ------------------------------------------------------------- firewall (optional)
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if ($OpenFirewall -or (-not $Yes -and (Ask "Allow other devices on your network to reach Pustakam (firewall port $Port)?" 'n'))) {
+if ($OpenFirewall -or (-not $Yes -and (Ask "Allow other devices on your network to reach Pustakam (firewall ports $Port and $HttpsPort)?" 'n'))) {
     if ($isAdmin) {
         Remove-NetFirewallRule -DisplayName 'Pustakam' -ErrorAction SilentlyContinue
-        New-NetFirewallRule -DisplayName 'Pustakam' -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow -Profile Private | Out-Null
-        Ok "Firewall: port $Port open on private networks"
+        New-NetFirewallRule -DisplayName 'Pustakam' -Direction Inbound -Protocol TCP -LocalPort $Port,$HttpsPort -Action Allow -Profile Private | Out-Null
+        Ok "Firewall: ports $Port and $HttpsPort open on private networks"
     } else {
-        Warn "Run this once in an *Administrator* PowerShell to open the port:"
-        Write-Host "  New-NetFirewallRule -DisplayName Pustakam -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow -Profile Private"
+        Warn "Run this once in an *Administrator* PowerShell to open the ports:"
+        Write-Host "  New-NetFirewallRule -DisplayName Pustakam -Direction Inbound -Protocol TCP -LocalPort $Port,$HttpsPort -Action Allow -Profile Private"
     }
 }
 
@@ -173,7 +174,10 @@ Write-Host ''
 Write-Host '=================================================='
 Ok   "  Pustakam v$Version is installed"
 Write-Host '=================================================='
-Write-Host "  Open:        http://localhost:$Port   (Start menu: Pustakam)"
+Write-Host "  Open here:   http://localhost:$Port   (Start menu: Pustakam)"
+$HostName = ([System.Net.Dns]::GetHostName().Split('.')[0].ToLower()) + '.local'
+Write-Host "  New device:  http://${HostName}:$Port/setup   (once, to install the certificate)"
+Write-Host "  Afterwards:  https://${HostName}:$HttpsPort"
 Write-Host "  Sign in as:  $env:USERNAME with your Windows password"
 Write-Host "               (Microsoft account: MicrosoftAccount\you@outlook.com; a PIN will not work)"
 Write-Host "  Data:        $DataDir"

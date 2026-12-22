@@ -10,6 +10,10 @@ venv/
 *.db-shm
 config.json
 rclone.conf
+certs/
+*.pem
+*.key
+versions/
 .sessions.json
 .secret_key
 *.log

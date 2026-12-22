@@ -3,6 +3,10 @@ Pustakam/
 ├── PustakamConfig.py           Paths (~/.pustakam), defaults, config.json load/save
 ├── PustakamDatabase.py         SQLite: notebooks, notes, tags, FTS search, cloud-sync state
 ├── PustakamAuth.py             OS sign-in: Linux PAM / Windows LogonUser; sessions; rate limit
+├── PustakamServer.py           Runs the app on https (5151) and http (5150: this computer + setup page)
+├── PustakamCerts.py            Private CA, server certificate, automatic renewal; also a script
+├── PustakamDevices.py          Trusted devices: passkeys, approval, revoke; also a script
+├── PustakamDeviceSync.py       Two-way sync with trusted devices
 ├── PustakamCloudBase.py        Shared cloud errors and safe file names
 ├── PustakamOneDrive.py         OneDrive provider via rclone (Microsoft sign-in, no Client ID)
 ├── PustakamGetRclone.py        Downloads the official rclone build (SHA-256 verified)
@@ -28,12 +32,19 @@ Pustakam/
 │   ├── PustakamLogin.html
 │   ├── PustakamIndex.html      Main app: sidebar, note list, reader/split editor, status bar
 │   └── PustakamSettings.html   OneDrive sync, local backup, app & server options
-└── static/
+│   (also PustakamSetup.html, PustakamServiceWorker.js)
+└── static/        vendor/ holds marked, DOMPurify, KaTeX and highlight.js for offline use
     ├── css/PustakamStyle.css
     ├── img/PustakamLogo.svg
     └── js/
         ├── PustakamCommon.js       fetch helper, ISO dates, toast, inactivity logout
         ├── PustakamEditor.js       Editor toolbar, shortcuts, smart lists, find & replace
+        ├── PustakamVault.js        Encrypted store for offline notes
+        ├── PustakamOffline.js      Offline app: answers like the server, syncs both ways
+        ├── PustakamTrust.js        Settings: this device, trusted devices, certificate
+        ├── PustakamVersions.js     Browse, compare and restore versions
+        ├── PustakamSetup.js        Setup page for a new device
+        ├── PustakamProbe.js        Empty; tests whether the certificate is installed
         ├── PustakamMarkdown.js     Markdown + KaTeX math + mhchem chemistry renderer
         ├── PustakamFolderIcons.js  Unique notebook icons from the name
         ├── PustakamLayout.js       Collapsible notebooks pane, mobile drawers, swipe

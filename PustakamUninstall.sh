@@ -8,6 +8,7 @@ set -euo pipefail
 
 APP="pustakam"
 PORT=5150
+HTTPS_PORT=5151
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/pustakam"
 DATA_DIR="$HOME/.pustakam"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
@@ -34,13 +35,15 @@ if command -v crontab >/dev/null 2>&1; then
     if [[ "$CURRENT" != "$NEW" ]]; then printf '%s\n' "$NEW" | crontab -; echo "⏰ Cron entries removed"; fi
 fi
 
-if command -v firewall-cmd >/dev/null 2>&1 && $SUDO firewall-cmd --query-port=${PORT}/tcp >/dev/null 2>&1; then
-    read -r -p "Close port ${PORT}/tcp in firewalld? [y/N] " r || true
-    [[ "${r:-n}" =~ ^[Yy] ]] && $SUDO firewall-cmd --permanent --remove-port=${PORT}/tcp && $SUDO firewall-cmd --reload
-elif command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q "${PORT}/tcp"; then
-    read -r -p "Remove the ufw rule for port ${PORT}/tcp? [y/N] " r || true
-    [[ "${r:-n}" =~ ^[Yy] ]] && $SUDO ufw delete allow ${PORT}/tcp
-fi
+for P in "$PORT" "$HTTPS_PORT"; do
+    if command -v firewall-cmd >/dev/null 2>&1 && $SUDO firewall-cmd --query-port=${P}/tcp >/dev/null 2>&1; then
+        read -r -p "Close port ${P}/tcp in firewalld? [y/N] " r || true
+        if [[ "${r:-n}" =~ ^[Yy] ]]; then $SUDO firewall-cmd --permanent --remove-port=${P}/tcp && $SUDO firewall-cmd --reload; fi
+    elif command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q "${P}/tcp"; then
+        read -r -p "Remove the ufw rule for port ${P}/tcp? [y/N] " r || true
+        if [[ "${r:-n}" =~ ^[Yy] ]]; then $SUDO ufw delete allow ${P}/tcp; fi
+    fi
+done
 
 echo "📦 Removing program files..."
 rm -f "$DESKTOP_FILE"

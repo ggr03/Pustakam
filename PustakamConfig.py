@@ -11,7 +11,7 @@ import os
 import secrets
 import threading
 
-VERSION = "1.1"
+VERSION = "1.2"
 APP_NAME = "Pustakam"
 APP_NAME_DEVANAGARI = "पुस्तकम्"
 
@@ -22,14 +22,17 @@ DATA_DIR = os.environ.get("PUSTAKAM_DATA_DIR") or os.path.join(HOME, ".pustakam"
 NOTES_DIR = os.path.join(DATA_DIR, "notes")
 DB_PATH = os.path.join(DATA_DIR, "pustakam.db")
 CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
+VERSIONS_DIR = os.path.join(DATA_DIR, "versions")
 BACKUP_DIR = os.path.join(DATA_DIR, "backups")
 LOG_DIR = os.path.join(DATA_DIR, "Logs")
 _OLD_LOG_DIR = os.path.join(DATA_DIR, "logs")
 SECRET_KEY_PATH = os.path.join(DATA_DIR, ".secret_key")
 
-DEFAULT_PORT = 5150
+DEFAULT_PORT = 5150           # http: this computer, and the setup page for other devices
+DEFAULT_HTTPS_PORT = 5151     # https: the full app for every device
 AUTOLOCK_MINUTES = 15
 BACKUP_MAX_COPIES = 5
+NOTE_VERSIONS = 5             # previous versions kept per note
 
 PROVIDER_KEYS = ("onedrive",)
 
@@ -49,6 +52,7 @@ def _provider_defaults():
 DEFAULT_CONFIG = {
     "host": "0.0.0.0",
     "port": DEFAULT_PORT,
+    "https_port": DEFAULT_HTTPS_PORT,
     "autolock_minutes": AUTOLOCK_MINUTES,
     "backup_dir": BACKUP_DIR,
     "backup_max_copies": BACKUP_MAX_COPIES,
@@ -56,6 +60,8 @@ DEFAULT_CONFIG = {
     # Empty list = only the OS account that runs the Pustakam server may sign in.
     "allowed_users": [],
     "pam_service": "login",
+    # A trusted device locks its offline notes if it has not synced for this many days.
+    "offline_days": 14,
     "weather_cities": [],
     "cloud": {
         "sync_interval_minutes": 10,
@@ -82,7 +88,7 @@ def ensure_dirs():
             os.rmdir(_OLD_LOG_DIR)
         except OSError:
             pass
-    for d in (NOTES_DIR, BACKUP_DIR, LOG_DIR):
+    for d in (NOTES_DIR, VERSIONS_DIR, BACKUP_DIR, LOG_DIR):
         os.makedirs(d, exist_ok=True)
 
 
