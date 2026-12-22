@@ -11,7 +11,7 @@ import os
 import secrets
 import threading
 
-VERSION = "1.2"
+VERSION = "1.3"
 APP_NAME = "Pustakam"
 APP_NAME_DEVANAGARI = "पुस्तकम्"
 
@@ -63,6 +63,7 @@ DEFAULT_CONFIG = {
     # A trusted device locks its offline notes if it has not synced for this many days.
     "offline_days": 14,
     "weather_cities": [],
+    "weather_units": "metric",      # shown first: metric (°C) or imperial (°F)
     "cloud": {
         "sync_interval_minutes": 10,
         "onedrive": _provider_defaults(),

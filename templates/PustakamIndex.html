@@ -163,12 +163,8 @@
         </div>
     </div>
     <div class="sb-group sb-weather">
-        <div class="wx-strip" id="wx-strip"></div>
-        <div class="wx-search">
-            <span class="wx-search-icon" aria-hidden="true">🌍</span>
-            <input list="wx-city-list" id="wx-search" placeholder="Add city…" autocomplete="off" aria-label="Add a city for weather">
-            <datalist id="wx-city-list"></datalist>
-        </div>
+        {% if not offline %}<div class="weather-widget" id="weather-widget" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false"
+             aria-label="Weather" title="Weather: click for the forecast"></div>{% endif %}
     </div>
     <div class="sb-group sb-right">
         <div class="sb-date" id="sb-date" title="Today (ISO 8601)">
@@ -204,7 +200,7 @@
 </footer>
 
 <div class="context-menu" id="context-menu" hidden></div>
-<div class="wx-popover" id="wx-popover" hidden></div>
+{% if not offline %}<div class="weather-pop sky" id="weather-pop" role="dialog" aria-label="Weather" hidden></div>{% endif %}
 <dialog class="versions" id="versions" aria-labelledby="versions-title">
     <header><h2 id="versions-title">Versions</h2><button class="icon-btn" id="versions-close" aria-label="Close">✕</button></header>
     <div class="versions-body">
@@ -225,7 +221,8 @@
 <script defer src="{{ url_for('static', filename='js/PustakamOffline.js') }}?v={{ asset_v }}"></script>
 {% endif %}<script defer src="{{ url_for('static', filename='js/PustakamMarkdown.js') }}?v={{ asset_v }}"></script>
 <script defer src="{{ url_for('static', filename='js/PustakamFolderIcons.js') }}?v={{ asset_v }}"></script>
-<script defer src="{{ url_for('static', filename='js/PustakamWeather.js') }}?v={{ asset_v }}"></script>
+{% if not offline %}<script defer src="{{ url_for('static', filename='js/PustakamWeatherIcons.js') }}?v={{ asset_v }}"></script>
+{% endif %}<script defer src="{{ url_for('static', filename='js/PustakamWeather.js') }}?v={{ asset_v }}"></script>
 <script defer src="{{ url_for('static', filename='js/PustakamLayout.js') }}?v={{ asset_v }}"></script>
 <script defer src="{{ url_for('static', filename='js/PustakamEditor.js') }}?v={{ asset_v }}"></script>
 <script defer src="{{ url_for('static', filename='js/PustakamVersions.js') }}?v={{ asset_v }}"></script>

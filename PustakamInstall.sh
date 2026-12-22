@@ -15,7 +15,7 @@
 set -euo pipefail
 
 APP="pustakam"
-PK_VERSION="1.2"
+PK_VERSION="1.3"
 PORT=5150          # http: this computer, and the setup page for other devices
 HTTPS_PORT=5151    # https: the full app for every device
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

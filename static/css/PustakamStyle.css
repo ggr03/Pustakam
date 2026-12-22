@@ -28,7 +28,7 @@
     --font: 'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
     --font-read: 'Charter', 'Georgia', 'Noto Serif', 'Noto Serif Devanagari', serif;
     --font-mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
-    --status-h: 46px;
+    --status-h: 72px;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -439,31 +439,46 @@ body.layout-ready .sidebar { transition: width .22s ease, min-width .22s ease, t
 @keyframes pulse { 50% { opacity: .3; } }
 .sb-sep { width: 1px; height: 24px; background: var(--border); flex: none; }
 
-.wx-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
-.wx-strip::-webkit-scrollbar { display: none; }
-.wx-chip {
-    display: inline-flex; align-items: center; gap: 6px; flex: none; height: 32px; padding: 0 10px 0 8px;
-    border-radius: 10px; border: 1px solid var(--border); cursor: pointer; font: 12px var(--font); color: var(--text-primary);
-    background: linear-gradient(135deg, #2b3353 0%, #3a4263 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
-    transition: transform .15s, border-color .15s;
+/* --- weather, taken over from WWW-Xterm: one sliding card, and a popup --- */
+.weather-widget {
+    position: relative; flex: 0 1 380px; min-width: 0; height: 60px; border-radius: 14px; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--border); user-select: none;
 }
-.wx-chip:hover { border-color: #38bdf8; transform: translateY(-1px); }
-.wx-chip.dragging { opacity: .45; }
-.wx-chip.drag-over { border: 1px dashed #38bdf8; }
-.wx-ico { font-size: 16px; }
-.wx-name { font-weight: 600; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wx-name small { font-weight: 500; color: #94a3b8; margin-left: 3px; font-size: 10px; }
-.wx-temp { font-weight: 700; white-space: nowrap; }
-.wx-f { color: #94a3b8; font-weight: 500; margin-left: 4px; font-size: 11px; }
-.wx-brief { color: #cbd5e1; font-size: 11px; white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1500px) { .wx-brief { display: none; } }
-.wx-search { position: relative; flex: none; }
-.wx-search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; opacity: .7; pointer-events: none; }
-.wx-search input {
-    width: 120px; height: 30px; padding: 0 10px 0 26px; border: 1px solid var(--border); border-radius: 15px;
-    background: var(--bg-primary); color: var(--text-primary); font-size: 12px; transition: width .25s, border-color .2s;
-}
-.wx-search input:focus { width: 230px; outline: none; border-color: #38bdf8; }
+.weather-widget:hover, .weather-widget.open { border-color: var(--accent); }
+.weather-widget:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 1px; }
+/* --- the sky: each card, and the popup, follow a city's weather and day/night --- */
+.sky { --muted-sky: rgba(241, 245, 249, 0.78); color: #fff; }
+.sky[data-sky^="day"] { text-shadow: 0 1px 2px rgba(0, 20, 50, 0.28); }
+.sky[data-sky="day-clear"]  { background: radial-gradient(circle at 88% 8%, rgba(255, 214, 102, 0.55), transparent 42%), linear-gradient(160deg, #1f6fc9 0%, #3a92e0 55%, #5aaeea 100%); }
+.sky[data-sky="day-partly"] { background: radial-gradient(circle at 88% 8%, rgba(255, 224, 140, 0.28), transparent 40%), linear-gradient(160deg, #2a68b0 0%, #4785c6 55%, #6a9fd2 100%); }
+.sky[data-sky="day-cloudy"] { background: linear-gradient(160deg, #4a5c72 0%, #627489 55%, #74859a 100%); }
+.sky[data-sky="day-fog"]    { background: linear-gradient(160deg, #56626f 0%, #6e7a86 55%, #838e99 100%); }
+.sky[data-sky="day-snow"]   { background: linear-gradient(160deg, #4f6c8c 0%, #6a87a6 55%, #87a1bb 100%); }
+.sky[data-sky="day-rain"]   { background: linear-gradient(160deg, #2e3c4e 0%, #3e4f63 55%, #4c5e73 100%); }
+.sky[data-sky="day-storm"]  { background: linear-gradient(160deg, #1f2533 0%, #2d3445 55%, #3a4255 100%); }
+.sky[data-sky="night-clear"]  { background: radial-gradient(circle at 86% 10%, rgba(200, 215, 255, 0.12), transparent 38%), linear-gradient(160deg, #0a1430 0%, #111f45 60%, #172a58 100%); }
+.sky[data-sky="night-cloudy"] { background: linear-gradient(160deg, #0f1522 0%, #182131 60%, #1f2a3c 100%); }
+.sky[data-sky="night-wet"]    { background: linear-gradient(160deg, #080c14 0%, #0f1520 60%, #151c2a 100%); }
+.sky:not([data-sky]) { background: var(--bg-elev); }
+
+.ww-slide { position: absolute; inset: 0; overflow: hidden; }
+.ww-card { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px 10px 12px; }
+.ww-card.in  { animation: ww-in 0.55s ease both; }
+.ww-card.out { animation: ww-out 0.55s ease both; }
+@keyframes ww-in  { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes ww-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.ww-icon { font-size: 30px; width: 38px; text-align: center; flex-shrink: 0; }
+.ww-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.ww-row { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.ww-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ww-cc { font-size: 11px; opacity: 0.8; }
+.ww-line2 { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.92; }
+.ww-time { font-size: 14px; font-family: var(--font-mono); opacity: 0.92; flex-shrink: 0; align-self: flex-start; margin-top: 10px; }
+.ww-dots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 4px; z-index: 2; }
+.ww-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.4); cursor: pointer; }
+.ww-dot:hover { background: rgba(255, 255, 255, 0.75); }
+.ww-dot.on { background: #fff; transform: scale(1.15); }
+
 .sb-date {
     display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; flex: none; padding: 0 4px;
     font-family: var(--font-mono); font-variant-numeric: tabular-nums;
@@ -476,37 +491,93 @@ body.layout-ready .sidebar { transition: width .22s ease, min-width .22s ease, t
 .btn-sync.spinning .sync-ico { animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* weather popover (styled after the Weather Widget panels) */
-.wx-popover {
-    position: fixed; z-index: 60; width: 320px; padding: 16px 18px; border-radius: 14px;
-    background: linear-gradient(135deg, #2b3353 0%, #3a4263 100%); border: 1px solid #4a5376;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, .5); color: #fff; animation: pop .16s ease-out;
+/* --- the weather popup --- */
+.weather-pop {
+    position: fixed; z-index: 60; width: min(600px, 94vw); border-radius: 18px; overflow: hidden auto;
+    border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 14px 40px rgba(0, 0, 0, .55); transition: background .6s; animation: pop .16s ease-out;
 }
+.weather-pop button { font-family: inherit; cursor: pointer; }
+.weather-pop :focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
-.wx-pop-loading { color: #cbd5e1; font-style: italic; font-size: 13px; }
-.wx-pop-close {
-    position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; border: none; cursor: pointer;
-    background: transparent; color: #94a3b8; font-size: 13px;
+.wp-layout { display: flex; align-items: stretch; }
+/* The tabs run down the left. Each is a raised piece of dark glass; the chosen
+   city's tab has no glass, so the sky shows through and it melts into the
+   panel on the right, which is what joins them. */
+.wp-side { flex: 0 0 142px; display: flex; flex-direction: column; gap: 7px; padding: 38px 0 38px 12px; min-width: 0; }
+.wp-tab {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 11px 8px 11px 14px;
+    font-size: 13.5px; color: rgba(255, 255, 255, 0.82); cursor: pointer; user-select: none;
+    border-radius: 12px 0 0 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-right: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.3));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -2px 3px rgba(0, 0, 0, 0.28), -3px 3px 6px rgba(0, 0, 0, 0.32);
+    transition: background 0.2s, transform 0.2s;
 }
-.wx-pop-close:hover { background: var(--danger); color: #fff; }
-.wx-pop-city { font-size: 16px; font-weight: 650; }
-.wx-cc { font-size: 11px; background: rgba(255, 255, 255, .12); padding: 1px 6px; border-radius: 6px; vertical-align: middle; }
-.wx-pop-sub { font-size: 11px; color: #94a3b8; margin-top: 1px; }
-.wx-pop-time { font-size: 12.5px; color: #cbd5e1; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.wx-pop-main { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
-.wx-pop-icon { font-size: 42px; line-height: 1; }
-.wx-pop-temp { font-size: 28px; font-weight: 500; line-height: 1.1; }
-.wx-pop-temp span { font-size: 14px; color: #94a3b8; }
-.wx-pop-brief { font-size: 13px; color: #e2e8f0; font-weight: 600; }
-.wx-pop-feels { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
-.wx-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
-.wx-metric { display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; background: rgba(0, 0, 0, .15); border-radius: 8px; padding: 6px 8px; }
-.wx-metric span { grid-row: 1 / 3; font-size: 16px; text-align: center; }
-.wx-metric b { font-size: 13.5px; }
-.wx-metric small { font-size: 10.5px; color: #94a3b8; }
-.wx-metric.aqi-good b { color: #4ade80; } .wx-metric.aqi-mod b { color: #facc15; }
-.wx-metric.aqi-usg b { color: #fb923c; } .wx-metric.aqi-bad b { color: #f87171; }
-.wx-metric.aqi-vbad b { color: #c084fc; } .wx-metric.aqi-haz b { color: #be123c; }
+.wp-tab:hover { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.2)); color: #fff; }
+.wp-tab.on {
+    z-index: 2; margin-right: -1px; padding-right: 10px; color: #fff; font-weight: 600; background: transparent;
+    border-color: var(--edge);
+    box-shadow: -5px 3px 9px rgba(0, 0, 0, 0.35);
+}
+.wp-tab.dragging { opacity: 0.4; }
+.wp-tab.drag-over { border-style: dashed; border-color: #fff; }
+.wp-tab-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-tab-x { background: none; border: 0; color: inherit; width: 18px; height: 18px; border-radius: 50%; padding: 0; line-height: 1; opacity: 0; font-size: 15px; flex-shrink: 0; }
+.wp-tab:hover .wp-tab-x, .wp-tab.on .wp-tab-x { opacity: 0.7; }
+.wp-tab-x:hover { opacity: 1; background: rgba(248, 113, 113, 0.9); }
+/* One outline runs round the chosen tab and the whole info card, with rounded
+   corners. The card's outline is a rounded rectangle drawn by ::before, with
+   a slot cut out of its left edge exactly where the chosen tab joins it (the
+   script sets --tab-top and --tab-bottom). */
+.weather-pop { --edge: rgba(255, 255, 255, 0.6); }
+.wp-panel { --tab-top: 0px; --tab-bottom: 0px; position: relative; flex: 1; min-width: 0; margin: 10px 12px 10px 0; border-radius: 14px; }
+.wp-panel::before {
+    content: ''; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: 14px; pointer-events: none;
+    -webkit-mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    -webkit-mask-size: 100% 100%, 24px calc(var(--tab-bottom) - var(--tab-top));
+    -webkit-mask-position: 0 0, 0 var(--tab-top);
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-size: 100% 100%, 24px calc(var(--tab-bottom) - var(--tab-top));
+    mask-position: 0 0, 0 var(--tab-top);
+    mask-repeat: no-repeat;
+    mask-composite: exclude;
+}
+.wp-units { position: absolute; top: 12px; right: 14px; display: flex; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 10px; overflow: hidden; z-index: 1; }
+.wp-units button { background: transparent; border: 0; color: rgba(255, 255, 255, 0.8); font-size: 12px; font-weight: 600; padding: 4px 9px; }
+.wp-units button.on { background: rgba(255, 255, 255, 0.3); color: #fff; }
+.wp-body { display: flex; justify-content: space-between; gap: 22px; padding: 16px 20px 16px 22px; min-height: 250px; }
+.wp-note { margin: auto; text-align: center; font-size: 13px; opacity: 0.85; padding: 30px 0; }
+.wp-left { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; }
+.wp-city { margin: 0; font-size: 1.15rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.wp-city small { font-weight: 400; font-size: 0.8rem; opacity: 0.8; }
+.wp-time { font-size: 1.55rem; font-weight: 300; font-variant-numeric: tabular-nums; margin-top: 2px; line-height: 1.15; }
+.wp-date { font-size: 0.82rem; opacity: 0.82; margin-top: 1px; }
+.wp-main { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.wp-icon { width: 64px; height: 64px; margin: -10px -6px -10px -10px; flex-shrink: 0; }
+.wp-temp { font-size: 2.1rem; font-weight: 600; line-height: 1; letter-spacing: -0.5px; }
+.wp-sec { font-weight: 400; font-size: 0.5em; opacity: 0.8; margin-left: 5px; letter-spacing: 0; }
+.wp-detail .wp-sec, .wp-metric-value .wp-sec { font-size: 0.9em; }
+.wp-cond { font-size: 1rem; font-weight: 500; margin-top: 8px; }
+.wp-detail { font-size: 0.8rem; opacity: 0.92; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.wp-detail b { font-weight: 600; }
+.wp-right { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 110px; padding: 4px 0 0 18px; border-left: 1px solid rgba(255, 255, 255, 0.22); }
+.wp-metric { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; }
+.wp-metric-icon { width: 38px; height: 38px; margin: -8px -7px; flex-shrink: 0; }
+.wp-metric-value { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px 10px; border-top: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.12); }
+.wp-search input {
+    width: 200px; height: 32px; padding: 0 10px; font-size: 13px; color: #fff; border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.wp-search input::placeholder { color: rgba(255, 255, 255, 0.62); }
+.wp-search input:focus { border-color: #fff; box-shadow: none; }
+.wp-credit { font-size: 10.5px; opacity: 0.7; }
+.wp-tab-x:focus-visible { opacity: 1; }
+.wp-side.many { max-height: 330px; padding-block: 12px; overflow-y: auto; scrollbar-width: none; }
+.wp-side.many .wp-tab { flex: none; padding-block: 8px; }
+.wp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) { .weather-pop { transition: none; animation: none; } }
 
 /* ----------------------------------------------------------- context menu & toast */
 .context-menu {
@@ -605,7 +676,7 @@ body.sidebar-collapsed .default-star { position: absolute; top: 0; right: 2px; f
 body.sidebar-collapsed .folder-item.active { background: transparent; }
 
 /* ----------------------------------------------------------- responsive */
-@media (max-width: 1500px) { .sb-date-time { display: none; } }
+@media (max-width: 1100px) { .sb-date-time { display: none; } }
 @media (max-width: 1300px) {
     .user-chip .user-name, .sb-left .btn-label { display: none; }
     .sync-state { max-width: 170px; }
@@ -617,7 +688,6 @@ body.sidebar-collapsed .folder-item.active { background: transparent; }
 @media (max-width: 1000px) {
     :root { --sidebar-w: 210px; }
     .note-list-panel { width: 240px; min-width: 220px; }
-    .wx-chip .wx-f { display: none; }
     .sync-state #sync-status { display: none; }
     .search-box { flex-basis: 150px; }
     .user-chip { display: none; }
@@ -657,7 +727,7 @@ body.sidebar-collapsed .folder-item.active { background: transparent; }
     .folder-more { display: block; position: static; }
     .folder-item .folder-count { visibility: visible !important; }
     .note-card { padding: 13px 12px; }
-    input, select, textarea, .search-box input, .wx-search input, .editor-tags input { font-size: 16px !important; }
+    input, select, textarea, .search-box input, .wp-search input, .editor-tags input { font-size: 16px !important; }
     .btn-sm { padding: 7px 11px; }
 
     /* reader / editor */
@@ -684,20 +754,26 @@ body.sidebar-collapsed .folder-item.active { background: transparent; }
     .sb-left .btn { height: 36px; min-width: 40px; justify-content: center; }
     .user-chip { display: none; }
     .sb-weather { flex: 1 1 0; min-width: 0; }
-    .sb-weather .wx-strip { flex: 0 1 auto; }
     .sb-right { gap: 6px; }
-    .wx-chip { height: 32px; padding: 0 8px 0 6px; }
-    .wx-chip .wx-name small { display: none; }
-    .wx-search { flex: none; }
-    .wx-search input { width: 44px; padding-right: 4px; height: 32px; }
-    .wx-search input::placeholder { color: transparent; }
-    .wx-search input:focus { width: 170px; }
-    .wx-search input:focus::placeholder { color: var(--text-muted); }
-    .wx-brief, .sb-date-time, .sb-sep, .sync-state #sync-status { display: none; }
+    .sb-date-time, .sb-sep, .sync-state #sync-status { display: none; }
     .btn-sync .btn-label { display: none; }
     .btn-sync { height: 32px; width: 38px; justify-content: center; }
     .version-badge { font-size: 9px; padding: 2px 6px; }
-    .wx-popover { width: min(320px, calc(100vw - 20px)); }
+    .weather-widget { flex: 1 1 0; height: 48px; }
+    .ww-card { gap: 6px; padding: 0 8px 8px 6px; }
+    .ww-icon { font-size: 22px; width: 28px; }
+    .ww-name { font-size: 13px; }
+    .ww-line2 { font-size: 11.5px; }
+    .ww-time, .ww-cc { display: none; }
+    .ww-dot { width: 6px; height: 6px; }
+    .wp-side { flex-basis: 104px; }
+    .wp-tab { padding-left: 10px; font-size: 13px; }
+    .wp-tab.on { padding-right: 4px; }
+    .wp-tab:not(.on) .wp-tab-x { display: none; }
+    .wp-body { flex-direction: column; justify-content: flex-start; gap: 12px; padding: 14px 14px 14px 16px; }
+    .wp-right { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 6px; padding: 12px 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .22); }
+    .wp-metric { gap: 6px; font-size: .85rem; }
+    .wp-metric-value .wp-sec { display: none; }
     .settings-grid { grid-template-columns: minmax(0, 1fr); }
     .context-menu button { padding: 11px 10px; }
 }

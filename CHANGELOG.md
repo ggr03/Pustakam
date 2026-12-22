@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3] - 2026-12-22
+
+### Changed
+- **New weather in the status bar**, taken over from WWW-Xterm: one card slides through your cities, and a click opens a forecast
+  with a tab for each city, animated icons, and a sky that follows the weather and day/night there. New: chance of rain,
+  sunrise and sunset, and a °C/°F switch. Your cities are kept. The status bar is a little taller.
+- The time is shown under the date on screens from 1100 pixels wide (before: 1500).
+
+### Fixed
+- *Trust this device* only reloaded the page if it was clicked right after the form appeared.
+
 ## [1.2] - 2026-12-22
 
 ### Added
@@ -138,7 +149,8 @@ First public release. Pustakam is the successor of *NoteVault*: renamed, rebuilt
 - The sign-in page no longer shows the OS username to other devices on the network.
 - Tokens, config, sessions and secret key are stored with `chmod 600` on Linux.
 
-[Unreleased]: https://github.com/ggr03/Pustakam/compare/v-1.2...main
+[Unreleased]: https://github.com/ggr03/Pustakam/compare/v-1.3...main
+[1.3]: https://github.com/ggr03/Pustakam/compare/v-1.2...v-1.3
 [1.2]: https://github.com/ggr03/Pustakam/compare/v-1.1...v-1.2
 [1.1]: https://github.com/ggr03/Pustakam/compare/v-1.0...v-1.1
 [1.0]: https://github.com/ggr03/Pustakam/releases/tag/v-1.0

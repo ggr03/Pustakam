@@ -89,18 +89,18 @@
         const val = n => document.querySelector(`[name=${n}]:checked`).value;
         const update = () => { $('t-books').hidden = val('t-scope') === 'all'; $('t-pass-box').hidden = val('t-unlock') !== 'passphrase'; };
         $('trust-form').addEventListener('change', update); update();
-        if (byNumber && (await P.api('/api/devices')).devices.some(d => d.browsers.some(b => b.status === 'pending'))) {
-            const url = (await P.api('/api/certificate')).url;      // each address has its own storage, so the code is only there
-            body.prepend(el('p', { className: 'alert', id: 't-elsewhere' }, 'A device is waiting for approval. If it is this one, do not fill in the form again: its code is at ', el('a', { href: `${url}/settings`, textContent: url }), '.'));
-        }
-        const options = await post('/api/devices/passkey-options');
-        $('t-attach-choice').hidden = !(hasPasskeys && options.attach);
         $('trust-form').addEventListener('submit', async e => {
             e.preventDefault(); $('t-go').disabled = true;
             try { await enrol(g, val); }
             catch (err) { if (err.folder) showFolderProblem(err, g); else msg('trust-status', err.name === 'NotAllowedError' || err.name === 'AbortError' ? 'Cancelled. Nothing was changed.' : err.message, 'error'); }
             finally { if ($('t-go')) $('t-go').disabled = false; }
         });
+        if (byNumber && (await P.api('/api/devices')).devices.some(d => d.browsers.some(b => b.status === 'pending'))) {
+            const url = (await P.api('/api/certificate')).url;      // each address has its own storage, so the code is only there
+            body.prepend(el('p', { className: 'alert', id: 't-elsewhere' }, 'A device is waiting for approval. If it is this one, do not fill in the form again: its code is at ', el('a', { href: `${url}/settings`, textContent: url }), '.'));
+        }
+        const options = await post('/api/devices/passkey-options');
+        $('t-attach-choice').hidden = !(hasPasskeys && options.attach);
     }
 
     /** Signed in past the browser's warning: offline notes would fail at the last step. */

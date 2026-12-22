@@ -331,6 +331,7 @@ def index_page():
         "tags": db.get_tags(),
         "default_folder_id": cfg.get("default_folder_id"),
         "weather_cities": cfg.get("weather_cities", []),
+        "weather_units": cfg.get("weather_units", "metric"),
         "cloud_active": cloud.active_providers(cfg),
         "user": session.get("user", ""),
     }
@@ -567,17 +568,25 @@ def _do_import(folder_id, imported, errors):
 @login_required
 def api_weather_cities():
     if request.method == "POST":
-        cities = (request.json or {}).get("cities", [])
-        clean = []
-        for c in cities[:12]:
-            try:
-                clean.append({"city": str(c["city"])[:120], "cc": str(c.get("cc", ""))[:4],
-                              "country": str(c.get("country", ""))[:80], "tz": str(c.get("tz", "UTC"))[:64],
-                              "lat": float(c["lat"]), "lon": float(c["lon"])})
-            except (KeyError, TypeError, ValueError):
-                continue
-        update_config(lambda cfg: cfg.__setitem__("weather_cities", clean))
-        return jsonify({"ok": True, "cities": clean})
+        body = request.get_json(silent=True)
+        body = body if isinstance(body, dict) else {}
+        new = {}
+        if isinstance(body.get("cities"), list):
+            clean = []
+            for c in body["cities"][:12]:
+                try:
+                    clean.append({"city": str(c["city"])[:120], "cc": str(c.get("cc", ""))[:4],
+                                  "country": str(c.get("country", ""))[:80], "tz": str(c.get("tz", "UTC"))[:64],
+                                  "lat": float(c["lat"]), "lon": float(c["lon"])})
+                except (AttributeError, KeyError, TypeError, ValueError):
+                    continue
+            new["weather_cities"] = clean
+        if body.get("units") in ("metric", "imperial"):
+            new["weather_units"] = body["units"]
+        if not new:
+            return jsonify({"error": "Nothing to save"}), 400
+        update_config(lambda cfg: cfg.update(new))
+        return jsonify({"ok": True})
     return jsonify(load_config().get("weather_cities", []))
 
 

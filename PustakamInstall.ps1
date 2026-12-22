@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$Version    = '1.2'
+$Version    = '1.3'
 $Port       = 5150      # http: this computer, and the setup page for other devices
 $HttpsPort  = 5151      # https: the full app for every device
 $TaskName   = 'Pustakam'

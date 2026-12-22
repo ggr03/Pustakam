@@ -49,6 +49,8 @@ area affected but **without exploit details**; the maintainer will follow up pri
 | Tests in a real browser | Note attacks (12 payloads), offline encryption, device approval and revocation, certificate trust, IPv6 reach | ✅ All passed |
 | **Snyk** | | Not run for this release |
 
+Release 1.3 (2026-12-22) adds no libraries. Bandit and the browser tests were repeated with the same result, plus a hostile place name in the weather search.
+
 ## Scan results (release 1.0, 2026-11-24)
 
 | Tool | Scope | Result |

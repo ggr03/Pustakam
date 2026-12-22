@@ -48,6 +48,7 @@ Pustakam/
         ├── PustakamMarkdown.js     Markdown + KaTeX math + mhchem chemistry renderer
         ├── PustakamFolderIcons.js  Unique notebook icons from the name
         ├── PustakamLayout.js       Collapsible notebooks pane, mobile drawers, swipe
-        ├── PustakamWeather.js      Status-bar weather (Open-Meteo)
+        ├── PustakamWeather.js      Status-bar weather card and forecast popup (Open-Meteo)
+        ├── PustakamWeatherIcons.js Animated weather icons (Meteocons) and wording
         ├── PustakamNotes.js        Notebooks, notes, read/edit modes, sync button
         └── PustakamSettings.js     Settings page logic

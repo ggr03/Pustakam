@@ -380,7 +380,7 @@
         S.folders = PB.folders || []; S.tags = PB.tags || []; S.defaultFolderId = PB.default_folder_id;
         if (S.defaultFolderId && folderById(S.defaultFolderId)) S.folder = S.defaultFolderId;
         renderFolders(); renderTags(); loadNotes();
-        PustakamWeather.init(PB.weather_cities);
+        PustakamWeather.init(PB.weather_cities, PB.weather_units);
         P.startSessionWatch();
         if (P.offline()) document.addEventListener('pk:data-changed', refreshAll);
         else setStatus(PB.cloud_active.length ? `Cloud sync: ${'OneDrive'}` : 'Local only — sign in to OneDrive in Settings to sync', PB.cloud_active.length ? 'ok' : 'idle');
@@ -438,7 +438,7 @@
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (S.mode === 'edit') saveNote(); }
             else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && S.mode === 'edit') { e.preventDefault(); saveNote({ thenView: true }); }
             else if (e.altKey && e.key.toLowerCase() === 'n') { e.preventDefault(); createNote(); }
-            else if (e.key === 'Escape' && S.mode === 'edit' && !$('wx-search').matches(':focus')) { setMode('view'); }
+            else if (e.key === 'Escape' && S.mode === 'edit' && !e.defaultPrevented) { setMode('view'); }
             else if (!inField && e.key.toLowerCase() === 'e' && S.note && S.mode === 'view' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setMode('edit'); }
         });
         window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });

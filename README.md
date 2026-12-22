@@ -33,7 +33,7 @@ decades as plain `.md` files, and kept safe on your own computer, in your OneDri
 * **Versions.** The last 5 versions of every note, with what changed.
 * **Cross-platform installers.** Debian/Ubuntu/MX, Fedora/RHEL/Rocky/Alma, openSUSE and Windows 10/11.
 
-**Version:** `1.2` (successor of NoteVault; see [CHANGELOG](CHANGELOG.md)) · **Requires:** Python 3.11+ · **Security:** see [SECURITY](SECURITY.md)
+**Version:** `1.3` (successor of NoteVault; see [CHANGELOG](CHANGELOG.md)) · **Requires:** Python 3.11+ · **Security:** see [SECURITY](SECURITY.md)
 
 ---
 
@@ -42,13 +42,13 @@ decades as plain `.md` files, and kept safe on your own computer, in your OneDri
 ### Reading view
 Notes open read-only, nicely typeset, with math and chemistry rendered.
 
-![Reading view: notebooks, note list and a rendered note with chemistry and math](docs/screenshots/PustakamReadView.png)
+![Reading view: notebooks, note list and a rendered note with chemistry and math](docs/screenshots/PustakamReadView2.png)
 
 ### Edit mode with live preview
 Press **✏️ Edit**: Markdown on the left, live preview on the right, with a modern formatting toolbar (headings, lists,
 links, tables, math `∑` and chemistry `⚗`) and a live line/column and word count.
 
-![Edit mode: toolbar, Markdown source on the left, live preview with formulas on the right](docs/screenshots/PustakamEditLivePreview.png)
+![Edit mode: toolbar, Markdown source on the left, live preview with formulas on the right](docs/screenshots/PustakamEditLivePreview2.png)
 
 ### Find & replace
 Press **Ctrl+F** (find) or **Ctrl+H** (replace) while editing. Every match is highlighted in the text.
@@ -57,20 +57,20 @@ Press **Ctrl+F** (find) or **Ctrl+H** (replace) while editing. Every match is hi
 
 ### The status bar
 
-![Status bar: search, weather for three cities, add city, date, account button and version](docs/screenshots/PustakamStatusBar.png)
+![Status bar: search, weather card, date and time, account button and version](docs/screenshots/PustakamStatusBar2.png)
 
 <table>
 <tr>
-<td width="50%"><b>Weather</b>: click a city for its local time, feels-like, humidity, wind, air quality and UV.<br><br>
-<img src="docs/screenshots/PustakamWeather.png" alt="Weather details popup for Pune"></td>
+<td width="50%"><b>Weather</b>: click the card for the forecast, with a tab for each city.<br><br>
+<img src="docs/screenshots/PustakamWeather2.png" alt="Weather popup with tabs for Cluj-Napoca, Perth and Salvador"></td>
 <td width="50%"><b>Account menu</b>: who is signed in, sync status, <b>Sync now</b>, <b>Settings</b> and <b>Logout</b>.<br><br>
-<img src="docs/screenshots/PustakamAccountMenu.png" alt="Account menu opened from the status bar"></td>
+<img src="docs/screenshots/PustakamAccountMenu2.png" alt="Account menu opened from the status bar"></td>
 </tr>
 <tr>
 <td width="50%"><b>Search</b>: type in the bottom-left box. Matching notes from every notebook appear at once.<br><br>
-<img src="docs/screenshots/PustakamSearch.png" alt="Searching for 'acid' shows the matching note"></td>
+<img src="docs/screenshots/PustakamSearch2.png" alt="Searching for 'acid' shows the matching note"></td>
 <td width="50%"><b>On a phone</b>: the note gets the whole screen; 📚 and ☰ slide in the notebooks and notes.<br><br>
-<img src="docs/screenshots/PustakamMobile.png" alt="Pustakam on a phone" width="300"></td>
+<img src="docs/screenshots/PustakamMobile2.png" alt="Pustakam on a phone" width="300"></td>
 </tr>
 </table>
 
@@ -145,11 +145,10 @@ The bar along the bottom of the window holds everything that isn't part of a not
 | Part | What it does |
 |---|---|
 | ⌕ **Search notes…** | Full-text search across **all** notebooks (see below). |
-| 🌦️ **Weather chips** | One chip per city: icon, °C and °F, and a short description such as *Clear sky*. Click a chip for details; drag chips to reorder them. |
-| 🌍 **Add city…** | Adds a city to the weather chips (see below). |
+| 🌦️ **Weather card** | Slides through your cities: icon, temperature, a short description and the local time. Click it for the forecast and to add cities (see below). |
 | **2026-11-24** | Today's date in ISO 8601 format (year-month-day), with the time underneath on wide screens. |
 | ● 👤 **your-name ▾** | The **account button**. The dot shows sync state: 🟢 synced/OK, 🟣 pulsing = syncing, 🟡 warning, 🔴 error, ⚪ not connected. Click it for the **account menu**. |
-| **v1.1** | The Pustakam version you are running. |
+| **v1.3** | The Pustakam version you are running. |
 
 **Account menu** (click your name):
 * **Signed in as …**: the Linux or Windows account you signed in with.
@@ -171,13 +170,18 @@ Tip: click a **#tag** under *Tags* (or on an open note) to list every note with 
 
 ### 🌍 Adding weather for a city
 
-1. Click **🌍 Add city…** in the status bar and type at least two letters of a city, e.g. `Pune` or `Toronto`.
-2. Pick the right place from the suggestions; they show the region and country, so *Portland, Oregon* and *Portland, Maine* are easy to tell apart. It's added as a chip straight away.
-3. **Click a chip** to see local date and time, feels-like temperature, today's high/low, humidity, wind (mph and km/h), air quality (US AQI, colour-coded) and UV index.
-4. **Drag chips** to reorder them. To **remove** a city, open its chip and click **✕**.
+The card shows one city at a time and slides to the next every 30 seconds. Click a **dot** to jump to a city.
 
-Up to 12 cities can be shown. They are saved on the server, so they appear in every browser you sign in from.
-Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) and refreshes every 15 minutes.
+1. **Click the card** to open the forecast. With no cities yet, the cursor is already in **🌍 Add city…** at the bottom left.
+2. Type at least two letters, e.g. `Pune` or `Toronto`, and pick the right place from the suggestions; they show the region and country,
+   so *Portland, Oregon* and *Portland, Maine* are easy to tell apart.
+3. Your cities are **tabs** on the left. Each shows its local date and time, temperature, feels-like, today's high/low and chance of rain,
+   humidity, wind, UV index, air quality (US AQI), sunrise and sunset. The background follows that city's weather, day and night.
+4. **°C / °F** at the top right chooses which unit comes first.
+5. **Drag tabs** to reorder them. To **remove** a city, click the **×** on its tab.
+
+Up to 12 cities can be shown. Cities and units are saved on the server, so they appear in every browser you sign in from.
+The offline app has no weather. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key) and refreshes every 15 minutes.
 
 ---
 
